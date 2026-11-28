@@ -2,7 +2,7 @@
 
 **The app is a tribute to my two hockey playing and loving boys!** I hope they will play this wonderful sport for many years.
 
-This is a Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen), **Liiga** (the top Finnish league) and **SHL** (Svenska Hockeyligan, the top Swedish league). 
+This is a Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen), **Liiga** (the top Finnish league) and **SHL** (Svenska Hockeyligan, the top Swedish league). We cheer for **Vålerenga** and **Färjestad**!
 
 The app is coded with **Claude Code**. 
 
