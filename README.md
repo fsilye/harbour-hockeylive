@@ -9,7 +9,7 @@ This is a **Sailfish OS Hockey app** currently showing information for:
 - **[SHL](https://www.shl.se/)** (Svenska Hockeyligan, the top Swedish league), and
 - **[Metal Ligaen](https://metalligaen.dk/)** (the top Danish league). 
 
-The Hockey app is ment for the Nordic countries and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
+The Hockey app is ment for the **Nordic countries** and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
 
 The app is coded with **Claude Code**. The focus has been on getting the **native feeling** when it comes to presenting the data. To achieve that, I have been using the following skill set: *ilpianista/sailfishos-skill*s. The app has been written as a **Pure QML (Silica) app**, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new **Jolla Phone 2026 (Sailfish OS 5.x, aarch64)**.
 
