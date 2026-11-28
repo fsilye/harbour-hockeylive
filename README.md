@@ -7,7 +7,7 @@ This is a **Sailfish OS Hockey app** currently showing information for:
 - **[EHL](https://www.ehl.no/)** (the Norwegian Elitehockeyligaen),
 - **[Liiga](https://liiga.fi/)** (the top Finnish league),
 - **[SHL](https://www.shl.se/)** (Svenska Hockeyligan, the top Swedish league), and
-- **Metal Ligaen** (the top Danish league). 
+- **[Metal Ligaen](https://metalligaen.dk/)** (the top Danish league). 
 
 The Hockey app is ment for the Nordic countries and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
 
