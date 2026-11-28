@@ -23,16 +23,22 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MOCK = os.path.join(ROOT, "tools", "preview", "mock")
 
-# name, language, page to push ("" = initial scoreboard), extra JS run on the
-# pushed page before grabbing
+# name, language, league, page to push ("" = initial scoreboard), extra JS
+# run on the pushed page before grabbing
 SHOTS = [
-    ("1-resultattavle", "nb", "", ""),
-    ("2-tabell", "nb", "StandingsPage.qml", ""),
-    ("3-statistics-en", "en", "StatsPage.qml", ""),
-    ("4-terminliste", "nb", "SchedulePage.qml", ""),
-    ("5-match", "nb", "MATCH", ""),
-    ("6-innstillinger", "nb", "SettingsPage.qml", ""),
-    ("7-cover", "nb", "COVER", ""),
+    ("1-resultattavle", "nb", "ehl", "", ""),
+    ("2-tabell", "nb", "ehl", "StandingsPage.qml", ""),
+    ("3-statistics-en", "en", "ehl", "StatsPage.qml", ""),
+    ("4-terminliste", "nb", "ehl", "SchedulePage.qml", ""),
+    ("5-match", "nb", "ehl", "MATCH", ""),
+    ("6-innstillinger", "nb", "ehl", "SettingsPage.qml", ""),
+    ("7-cover", "nb", "ehl", "COVER", ""),
+    ("8-liiga-tulostaulu", "fi", "liiga", "", ""),
+    ("9-liiga-sarjataulukko", "fi", "liiga", "StandingsPage.qml", ""),
+    ("10-liiga-ottelu", "fi", "liiga", "MATCH", ""),
+    ("11-liiga-tilastot", "fi", "liiga", "StatsPage.qml", ""),
+    ("12-liiga-asetukset", "fi", "liiga", "SettingsPage.qml", ""),
+    ("13-liiga-cover", "fi", "liiga", "COVER", ""),
 ]
 
 HARNESS = r"""
@@ -71,10 +77,13 @@ Item {
         repeat: true
         running: app.status === Loader.Ready
         onTriggered: {
+            var settings = app.item.settings
             var store = app.item.store
             root.waited += interval
             if (root.phase === 0) {
-                store.languageSetting = "%(lang)s"
+                settings.languageSetting = "%(lang)s"
+                settings.league = "%(league)s"
+                settings.coverLeague = "app"
                 root.phase = 1
                 return
             }
@@ -91,9 +100,11 @@ Item {
                         app.item.pageStack.push(matchC,
                                                 { store: store, matchId: m.matchId })
                     } else if (page === "COVER") {
-                        var cov = app.item.cover.createObject(root, { store: store })
+                        var cov = app.item.cover.createObject(root, { store: app.item.coverStore, settings: settings })
                         cov.x = 0; cov.y = 0; cov.z = 100
                         root.coverItem = cov
+                    } else if (page === "SettingsPage.qml") {
+                        app.item.pageStack.push(root.pageComponents[page], { settings: settings })
                     } else if (page !== "") {
                         app.item.pageStack.push(root.pageComponents[page], { store: store })
                     }
@@ -142,7 +153,7 @@ def clean_env(sdk):
     return env
 
 
-def shoot(sdk, outdir, name, lang, page, extra, port):
+def shoot(sdk, outdir, name, lang, league, page, extra, port):
     out = os.path.join(outdir, name + ".png")
     harness_dir = tempfile.mkdtemp(prefix="hl-shot-")
     harness = os.path.join(harness_dir, "Shot.qml")
@@ -150,7 +161,7 @@ def shoot(sdk, outdir, name, lang, page, extra, port):
         f.write(HARNESS % {
             "app": "file://" + os.path.join(ROOT, "qml", "harbour-hockeylive.qml"),
             "pages": "file://" + os.path.join(ROOT, "qml", "pages"),
-            "lang": lang, "page": page, "extra": extra, "out": out,
+            "lang": lang, "league": league, "page": page, "extra": extra, "out": out,
         })
     bench = os.path.join(sdk, "bin", "qmllivebench")
     proc = subprocess.Popen(
@@ -188,11 +199,11 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)
     port = 10300
-    for name, lang, page, extra in SHOTS:
+    for name, lang, league, page, extra in SHOTS:
         if args.only and args.only not in name:
             continue
         port += 1
-        out, log = shoot(args.sdk, os.path.abspath(args.outdir), name, lang, page, extra, port)
+        out, log = shoot(args.sdk, os.path.abspath(args.outdir), name, lang, league, page, extra, port)
         noise = [l for l in log if "warning" in l.lower() or "error" in l.lower() or "qml" in l.lower()]
         if args.verbose:
             print("\n".join(log))

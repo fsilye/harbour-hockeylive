@@ -7,10 +7,30 @@ Page {
 
     property var store
 
+    // Page header and column titles stay fixed above the list.
+    Column {
+        id: top
+        width: parent.width
+        PageHeader {
+            title: page.store.tr("standings")
+            description: page.store.tournamentName + " " + page.store.seasonName
+        }
+        StandingItem {
+            store: page.store
+            header: true
+        }
+    }
+
     SilicaListView {
         id: list
 
-        anchors.fill: parent
+        anchors {
+            top: top.bottom
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        clip: true
         model: page.store.standings
 
         PullDownMenu {
@@ -18,18 +38,6 @@ Page {
             MenuItem {
                 text: page.store.tr("refresh")
                 onClicked: page.store.refreshAll()
-            }
-        }
-
-        header: Column {
-            width: list.width
-            PageHeader {
-                title: page.store.tr("standings")
-                description: page.store.tournamentName + " " + page.store.seasonName
-            }
-            StandingItem {
-                store: page.store
-                header: true
             }
         }
 

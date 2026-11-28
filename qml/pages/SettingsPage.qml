@@ -4,9 +4,13 @@ import Sailfish.Silica 1.0
 Page {
     id: page
 
-    property var store
+    property var settings
+    // follows the league chosen below
+    readonly property var store: settings.store
 
-    readonly property var languages: ["auto", "nb", "en"]
+    readonly property var languages: ["auto", "nb", "en", "fi"]
+    readonly property var leagues: ["ehl", "liiga"]
+    readonly property var coverLeagues: ["app", "ehl", "liiga"]
 
     SilicaFlickable {
         anchors.fill: parent
@@ -17,22 +21,53 @@ Page {
             width: parent.width
             spacing: Theme.paddingMedium
 
-            PageHeader { title: page.store.tr("settings") }
+            PageHeader { title: page.settings.tr("settings") }
 
             ComboBox {
                 width: parent.width
-                label: page.store.tr("language")
-                currentIndex: Math.max(0, page.languages.indexOf(page.store.languageSetting))
+                label: page.settings.tr("league")
+                currentIndex: Math.max(0, page.leagues.indexOf(page.settings.league))
                 menu: ContextMenu {
-                    MenuItem { text: page.store.tr("langAuto") }
-                    MenuItem { text: page.store.tr("langNb") }
-                    MenuItem { text: page.store.tr("langEn") }
+                    MenuItem { text: page.settings.tr("leagueEhl") }
+                    MenuItem { text: page.settings.tr("leagueLiiga") }
+                }
+                onCurrentIndexChanged: page.settings.setLeague(page.leagues[currentIndex])
+            }
+
+            ComboBox {
+                width: parent.width
+                label: page.settings.tr("coverLeague")
+                description: page.settings.tr("coverDesc")
+                currentIndex: Math.max(0, page.coverLeagues.indexOf(page.settings.coverLeague))
+                menu: ContextMenu {
+                    MenuItem { text: page.settings.tr("coverSame") }
+                    MenuItem { text: page.settings.tr("leagueEhl") }
+                    MenuItem { text: page.settings.tr("leagueLiiga") }
+                }
+                onCurrentIndexChanged: {
+                    var v = page.coverLeagues[currentIndex]
+                    if (v !== page.settings.coverLeague) {
+                        page.settings.coverLeague = v
+                        page.settings.save()
+                    }
+                }
+            }
+
+            ComboBox {
+                width: parent.width
+                label: page.settings.tr("language")
+                currentIndex: Math.max(0, page.languages.indexOf(page.settings.languageSetting))
+                menu: ContextMenu {
+                    MenuItem { text: page.settings.tr("langAuto") }
+                    MenuItem { text: page.settings.tr("langNb") }
+                    MenuItem { text: page.settings.tr("langEn") }
+                    MenuItem { text: page.settings.tr("langFi") }
                 }
                 onCurrentIndexChanged: {
                     var v = page.languages[currentIndex]
-                    if (v !== page.store.languageSetting) {
-                        page.store.languageSetting = v
-                        page.store.saveSettings()
+                    if (v !== page.settings.languageSetting) {
+                        page.settings.languageSetting = v
+                        page.settings.save()
                     }
                 }
             }
@@ -40,7 +75,7 @@ Page {
             ComboBox {
                 id: tournamentBox
                 width: parent.width
-                label: page.store.tr("tournament")
+                label: page.settings.tr("tournament")
                 visible: page.store.tournaments.length > 1
                 currentIndex: {
                     var list = page.store.tournaments
@@ -67,35 +102,35 @@ Page {
 
             TextSwitch {
                 width: parent.width
-                text: page.store.tr("liveUpdates")
-                description: page.store.tr("liveUpdatesDesc")
-                checked: page.store.liveUpdates
+                text: page.settings.tr("liveUpdates")
+                description: page.settings.tr("liveUpdatesDesc")
+                checked: page.settings.liveUpdates
                 onCheckedChanged: {
-                    if (checked !== page.store.liveUpdates) {
-                        page.store.liveUpdates = checked
-                        page.store.saveSettings()
+                    if (checked !== page.settings.liveUpdates) {
+                        page.settings.liveUpdates = checked
+                        page.settings.save()
                     }
                 }
             }
 
             Slider {
                 width: parent.width
-                enabled: page.store.liveUpdates
+                enabled: page.settings.liveUpdates
                 minimumValue: 15
                 maximumValue: 120
                 stepSize: 15
-                value: page.store.liveInterval
-                label: page.store.tr("interval")
-                valueText: page.store.tr("seconds", value)
+                value: page.settings.liveInterval
+                label: page.settings.tr("interval")
+                valueText: page.settings.tr("seconds", value)
                 onDownChanged: {
-                    if (!down && value !== page.store.liveInterval) {
-                        page.store.liveInterval = value
-                        page.store.saveSettings()
+                    if (!down && value !== page.settings.liveInterval) {
+                        page.settings.liveInterval = value
+                        page.settings.save()
                     }
                 }
             }
 
-            SectionHeader { text: page.store.tr("about") }
+            SectionHeader { text: page.settings.tr("about") }
 
             Label {
                 x: Theme.horizontalPageMargin
@@ -103,10 +138,10 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryColor
-                text: page.store.tr("dataSource") + "\n\n" + page.store.tr("logosNote") + "\n\n" +
-                      page.store.tr("season") + ": " + page.store.seasonName + "  ·  " +
-                      page.store.tr("tournament") + ": " + page.store.tournamentName + "\n" +
-                      page.store.tr("updated", page.store.lastUpdated || page.store.tr("never"))
+                text: page.settings.tr("dataSource") + "\n" + page.settings.tr("dataSourceLiiga") + "\n\n" +
+                      page.settings.tr("logosNote") + "\n\n" +
+                      page.store.tournamentName + " " + page.store.seasonName + "  ·  " +
+                      page.settings.tr("updated", page.store.lastUpdated || page.settings.tr("never"))
             }
         }
 

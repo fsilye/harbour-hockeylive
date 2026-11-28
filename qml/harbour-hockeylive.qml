@@ -6,33 +6,83 @@ import "cover"
 ApplicationWindow {
     id: window
 
-    property alias store: store
+    property alias settings: settings
+    property alias ehlStore: ehlStore
+    property alias liigaStore: liigaStore
+    // league shown in the app / on the cover (chosen in Settings)
+    readonly property var store: settings.store
+    readonly property var coverStore: settings.coverStore
 
-    initialPage: Component { ScoreboardPage { store: window.store } }
-    cover: Component { CoverPage { store: window.store } }
+    initialPage: Component { ScoreboardPage { store: window.store; settings: window.settings } }
+    cover: Component { CoverPage { store: window.coverStore; settings: window.settings } }
     allowedOrientations: defaultAllowedOrientations
 
-    Store {
-        id: store
+    Settings {
+        id: settings
+        ehlStore: ehlStore
+        liigaStore: liigaStore
     }
 
+    Store {
+        id: ehlStore
+        settings: settings
+        league: "ehl"
+    }
+
+    Store {
+        id: liigaStore
+        settings: settings
+        league: "liiga"
+    }
+
+    property bool started: false
+
+    function activeStores() {
+        return store === coverStore ? [store] : [store, coverStore]
+    }
+
+    // First look at a league in this session: show the cache, then fetch.
+    function ensureLoaded(s) {
+        if (!started || !s) {
+            return
+        }
+        s.init()
+        if (!s.loadedOnce && !s.busy) {
+            s.refreshAll()
+        }
+    }
+
+    onStoreChanged: ensureLoaded(store)
+    onCoverStoreChanged: ensureLoaded(coverStore)
+
     // Live polling: re-evaluates match states every tick and only touches
-    // the network while EHL matches are running today.
+    // the network while matches are running today.
     Timer {
-        interval: Math.max(15, window.store.liveInterval) * 1000
+        interval: Math.max(15, window.settings.liveInterval) * 1000
         repeat: true
         running: window.applicationActive
-        onTriggered: window.store.tick()
+        onTriggered: window.tickAll()
+    }
+
+    function tickAll() {
+        var list = activeStores()
+        for (var i = 0; i < list.length; i++) {
+            list[i].tick()
+        }
     }
 
     onApplicationActiveChanged: {
         if (applicationActive) {
-            store.tick()
+            tickAll()
         }
     }
 
     Component.onCompleted: {
-        store.init()
-        store.refreshAll()
+        settings.init()
+        started = true
+        var list = activeStores()
+        for (var i = 0; i < list.length; i++) {
+            ensureLoaded(list[i])
+        }
     }
 }

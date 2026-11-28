@@ -8,7 +8,10 @@ Page {
     id: page
 
     property var store
+    property var settings
     property string day: ""
+
+    readonly property string otherLeague: settings && settings.league === "liiga" ? "ehl" : "liiga"
 
     readonly property var days: store.days
     readonly property int dayIndex: days.indexOf(day)
@@ -32,6 +35,11 @@ Page {
     }
 
     onDaysChanged: pickDefaultDay()
+    // switched league: start again from today
+    onStoreChanged: {
+        day = ""
+        pickDefaultDay()
+    }
     Component.onCompleted: pickDefaultDay()
 
     SilicaListView {
@@ -44,7 +52,11 @@ Page {
             busy: page.store.busy
             MenuItem {
                 text: page.store.tr("settings")
-                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"), { store: page.store })
+                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"), { settings: page.settings })
+            }
+            MenuItem {
+                text: page.store.tr("switchLeague", page.settings.leagueName(page.otherLeague))
+                onClicked: page.settings.setLeague(page.otherLeague)
             }
             MenuItem {
                 text: page.store.tr("statistics")

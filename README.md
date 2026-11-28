@@ -1,8 +1,9 @@
 # Hockey Live
 
 Sailfish OS app for **EHL**, the top Norwegian ice hockey league
-(Elitehockeyligaen). Pure QML (Silica) app, launched with `sailfish-qml`,
-built for the Jolla Phone (Sailfish OS 5.x, aarch64).
+(Elitehockeyligaen), and **Liiga**, the top Finnish league. Pure QML
+(Silica) app, launched with `sailfish-qml`, built for the Jolla Phone
+(Sailfish OS 5.x, aarch64).
 
 | Resultattavle | Tabell | Statistics (English) |
 |---|---|---|
@@ -12,11 +13,24 @@ built for the Jolla Phone (Sailfish OS 5.x, aarch64).
 |---|---|---|
 | ![Schedule](screenshots/4-terminliste.png) | ![Match](screenshots/5-match.png) | ![Settings](screenshots/6-innstillinger.png) |
 
+| Liiga: Tulostaulu | Sarjataulukko | Ottelu |
+|---|---|---|
+| ![Liiga scoreboard](screenshots/8-liiga-tulostaulu.png) | ![Liiga standings](screenshots/9-liiga-sarjataulukko.png) | ![Liiga game](screenshots/10-liiga-ottelu.png) |
+
+| Tilastot | Asetukset | Cover |
+|---|---|---|
+| ![Liiga statistics](screenshots/11-liiga-tilastot.png) | ![Settings in Finnish](screenshots/12-liiga-asetukset.png) | ![Liiga cover](screenshots/13-liiga-cover.png) |
+
 > The screenshots are rendered on a desktop with a Silica look-alike (see
 > [Preview](#desktop-preview-and-screenshots)) using live data; on the phone
 > the app uses the real Silica components and your ambience.
 
 ## Features
+
+Everything below is available for both leagues. Choose the league under
+**Settings > League** (or with "Show Liiga / Show EHL" in the pull-down menu
+of the scoreboard), and separately which league the **cover** shows
+(**Settings > League on cover**: same as the app, EHL or Liiga).
 
 - **Resultattavle / Scoreboard** – the matches of a match day with live
   scores (today by default, arrows step between match days)
@@ -28,17 +42,20 @@ built for the Jolla Phone (Sailfish OS 5.x, aarch64).
 - **Kamp / Match** – score, period scores, goals with assists, penalties,
   arena and spectators
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
-  goalies (save percentage)
+  goalies (save percentage) for EHL; points, goals, assists, penalty
+  minutes and plus/minus for Liiga
 - **Team logos** for all teams (fetched from the data source, cached)
-- **Norsk bokmål and English** – follows the system language, or choose in
-  Settings
+- **Norsk bokmål, English and Suomi (Finnish)** – follows the system
+  language, or choose in Settings
 - **Live updates** while the app is open and EHL matches are being played
   (every 30 s by default); pull down to refresh manually; the cover shows
-  today's matches or the top of the table
+  today's matches or the top of the table of the chosen league
 
-## Data source
+## Data sources
 
-All data comes from **[live.hockey.no](https://live.hockey.no)**
+### EHL
+
+All EHL data comes from **[live.hockey.no](https://live.hockey.no)**
 ("HockeyLive", Norges Ishockeyforbund). That site is a JavaScript app that
 loads its data as JSON from
 `https://sf34-terminlister-prod-app.azurewebsites.net/`; Hockey Live reads
@@ -60,7 +77,25 @@ The season and the EHL tournament are detected automatically (the main
 Settings). Live scores are counted from the goal list, as the result field
 is only set at full time.
 
-This is an unofficial app, not affiliated with NIHF. The backend is not a
+### Liiga
+
+Liiga data comes from the JSON API behind **[liiga.fi](https://liiga.fi)**,
+`https://liiga.fi/api/v2/` (no key needed):
+
+| Data | Endpoint |
+|---|---|
+| Games (regular season, playoffs) | `games?tournament=runkosarja\|playoffs&season=<year>` |
+| Game detail (goals, penalties, periods, players) | `games/<season>/<gameId>` |
+| Standings + team logos | `standings/?season=<year>` |
+| Player statistics | `players/stats/summed/<year>/<year>/runkosarja/true?dataType=basicStats` |
+
+A season is named by the year it ends in (2026/27 = `2027`). The full game
+list is large (~2 MB), so during live games only the standings and the
+details of the running games are polled. Liiga's public API has no goalie
+statistics without authentication, so the Liiga statistics show plus/minus
+instead. Start times are shown in the phone's time zone.
+
+This is an unofficial app, not affiliated with NIHF or Liiga. The backend is not a
 documented public API and may change. Team logos belong to the clubs; they
 are not part of this repository and are loaded at runtime.
 
@@ -70,7 +105,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.0.0-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.1.0-1.aarch64.rpm
 ```
 
 ## Build
@@ -111,9 +146,11 @@ harbour-hockeylive/
 ├── icons/<size>/harbour-hockeylive.png
 ├── qml/
 │   ├── harbour-hockeylive.qml     # ApplicationWindow + live timer
-│   ├── Store.qml                  # settings, cache (LocalStorage), network
-│   ├── js/api.js                  # endpoints + parsing (pure functions)
-│   ├── js/i18n.js                 # Norwegian Bokmål / English strings
+│   ├── Settings.qml               # shared settings + LocalStorage
+│   ├── Store.qml                  # one per league: cache, network, live
+│   ├── js/api.js                  # EHL endpoints + parsing (pure functions)
+│   ├── js/liiga.js                # Liiga endpoints + parsing (same shapes)
+│   ├── js/i18n.js                 # Norwegian Bokmål / English / Finnish
 │   ├── components/                # TeamLogo, MatchItem, StandingItem, StatItem
 │   ├── cover/CoverPage.qml
 │   └── pages/                     # Scoreboard, Standings, Schedule, Match,

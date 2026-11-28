@@ -4,5 +4,6 @@ Item {
     default property alias items: col.data
     visible: false
     Column { id: col }
-    readonly property var menuItems: col.children
+    // MenuItems only (skips Repeaters inside the menu)
+    readonly property var menuItems: Array.prototype.filter.call(col.children, function (c) { return c.text !== undefined })
 }

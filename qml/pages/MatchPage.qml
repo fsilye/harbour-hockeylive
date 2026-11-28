@@ -60,7 +60,7 @@ Page {
             spacing: Theme.paddingMedium
 
             PageHeader {
-                title: page.match ? page.match.round : ""
+                title: page.match ? page.store.roundText(page.match) : ""
                 description: page.match ? page.store.dayLabel(page.match.day) + " · " + page.match.time : ""
             }
 
@@ -108,7 +108,7 @@ Page {
                         color: page.live ? Theme.highlightColor : Theme.secondaryColor
                         text: !page.match ? ""
                               : page.live ? page.store.tr("live")
-                              : page.match.state === "finished" ? page.store.tr("final")
+                              : page.match.state === "finished" ? page.store.finalText(page.match)
                               : page.store.tr("startsAt", page.match.time)
                     }
                 }

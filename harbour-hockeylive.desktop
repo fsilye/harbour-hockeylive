@@ -2,8 +2,10 @@
 Type=Application
 Name=Hockey Live
 Name[nb]=Hockey Live
-Comment=EHL scoreboard, standings, schedule and statistics
-Comment[nb]=Resultattavle, tabell, terminliste og statistikk for EHL
+Name[fi]=Hockey Live
+Comment=EHL and Liiga scoreboard, standings, schedule and statistics
+Comment[nb]=Resultattavle, tabell, terminliste og statistikk for EHL og Liiga
+Comment[fi]=EHL:n ja Liigan tulostaulu, sarjataulukko, otteluohjelma ja tilastot
 Icon=harbour-hockeylive
 Exec=sailfish-qml harbour-hockeylive
 X-Nemo-Application-Type=silica-qt5

@@ -3,10 +3,12 @@ import Sailfish.Silica 1.0
 import "../js/api.js" as Api
 
 // Today's matches with (live) scores; the top of the table otherwise.
+// Shows the league chosen under Settings > League on cover.
 CoverBackground {
     id: cover
 
     property var store
+    property var settings
 
     readonly property string today: Api.dayKey(store.now)
     readonly property var todays: store.matches.filter(function (m) { return m.day === cover.today })
@@ -24,7 +26,8 @@ CoverBackground {
 
         Label {
             width: parent.width
-            text: cover.todays.length > 0 ? cover.store.tr("today") : cover.store.tr("standings")
+            text: cover.store.leagueName + " · " +
+                  (cover.todays.length > 0 ? cover.store.tr("today") : cover.store.tr("standings"))
             color: Theme.highlightColor
             font.pixelSize: Theme.fontSizeSmall
             truncationMode: TruncationMode.Fade

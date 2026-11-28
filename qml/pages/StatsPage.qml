@@ -3,15 +3,16 @@ import Sailfish.Silica 1.0
 import "../components"
 import "../js/api.js" as Api
 
-// Player leaders (points, goals, assists, penalty minutes) and goalies.
+// Player leaders (points, goals, assists, penalty minutes) and goalies
+// (EHL) or plus/minus (Liiga) - see Store.statCategories.
 Page {
     id: page
 
     property var store
     property int category: 0   // index into `categories`
 
-    readonly property var categories: ["points", "goals", "assists", "pim", "goalies"]
-    readonly property string key: categories[category]
+    readonly property var categories: store.statCategories
+    readonly property string key: categories[Math.min(category, categories.length - 1)]
     readonly property var rows: key === "goalies" ? Api.sortGoalies(store.goalies).slice(0, 50)
                                                   : Api.sortPlayers(store.players, key).slice(0, 50)
 
@@ -19,7 +20,14 @@ Page {
         if (key === "goalies") {
             return Api.formatPct(r.svPct)
         }
+        if (key === "plusMinus") {
+            return (r.plusMinus > 0 ? "+" : "") + r.plusMinus
+        }
         return String(r[key])
+    }
+
+    function categoryLabel(k) {
+        return k === "goalies" ? store.tr("goalies") + " (" + store.tr("savePct") + ")" : store.tr(k)
     }
 
     function detailOf(r) {
@@ -44,11 +52,10 @@ Page {
             label: page.store.tr("category")
             currentIndex: page.category
             menu: ContextMenu {
-                MenuItem { text: page.store.tr("points") }
-                MenuItem { text: page.store.tr("goals") }
-                MenuItem { text: page.store.tr("assists") }
-                MenuItem { text: page.store.tr("pim") }
-                MenuItem { text: page.store.tr("goalies") + " (" + page.store.tr("savePct") + ")" }
+                Repeater {
+                    model: page.categories
+                    MenuItem { text: page.categoryLabel(modelData) }
+                }
             }
             onCurrentIndexChanged: {
                 if (page.category !== currentIndex) {

@@ -73,8 +73,8 @@ ListItem {
                 color: item.live ? Theme.highlightColor : Theme.secondaryColor
                 truncationMode: TruncationMode.Fade
                 text: item.live ? item.store.tr("live")
-                                : item.finished ? item.store.tr("final")
-                                                : (item.showRound ? item.match.round : "")
+                                : item.finished ? item.store.finalText(item.match)
+                                                : (item.showRound ? item.store.roundText(item.match) : "")
             }
         }
 

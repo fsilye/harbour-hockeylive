@@ -1,36 +1,45 @@
 import QtQuick 2.6
-import QtQuick.LocalStorage 2.0
 import "js/api.js" as Api
+import "js/liiga.js" as Liiga
 import "js/i18n.js" as I18n
 
-// Central data store: settings, cache, network access and translations.
-// Pages get the store as a property and only read it / call its methods.
+// Data store for one league: cache, network access and live polling.
+// There is one instance per league (EHL, Liiga); settings and the local
+// database are shared through `settings`. Pages get a store as a property
+// and only read it / call its methods.
 QtObject {
     id: store
 
-    // --- settings (persisted) ---
-    property string languageSetting: "auto"   // "auto" | "nb" | "en"
-    property bool liveUpdates: true
-    property int liveInterval: 30             // seconds
-    property int tournamentOverride: 0        // 0 = automatic (main EHL series)
+    property QtObject settings: null
+    property string league: "ehl"             // "ehl" | "liiga"
 
-    // --- derived ---
-    readonly property string lang: I18n.resolve(languageSetting, Qt.locale().name)
+    // --- derived from the shared settings ---
+    readonly property string lang: settings ? settings.lang : "en"
+    readonly property bool liveUpdates: settings ? settings.liveUpdates : true
+    readonly property int liveInterval: settings ? settings.liveInterval : 30
+    readonly property bool isLiiga: league === "liiga"
+    readonly property string leagueName: isLiiga ? "Liiga" : "EHL"
+    // statistics categories offered by the league's data source
+    readonly property var statCategories: isLiiga ? ["points", "goals", "assists", "pim", "plusMinus"]
+                                                  : ["points", "goals", "assists", "pim", "goalies"]
+
+    // --- persisted per league ---
+    property int tournamentOverride: 0        // EHL: 0 = automatic (main series)
 
     // --- session state ---
-    property int seasonId: 0
+    property int seasonId: 0                  // EHL season id / Liiga season year
     property string seasonName: ""
     property int tournamentId: 0
-    property string tournamentName: "EHL"
+    property string tournamentName: leagueName
     property var tournaments: []              // EHL tournaments in the season
     property bool busy: false
     property string lastError: ""
     property string lastUpdated: ""
-    property var now: new Date()              // ticks every 30 s for live states
+    property var now: new Date()              // ticks for live states
 
     // --- data ---
     property var teams: ({})                  // teamId -> { name, shortName, abbr }
-    property var logos: ({})                  // teamId -> data: URI
+    property var logos: ({})                  // teamId -> image URL / data: URI
     property var standings: []
     property var matches: []
     property var days: []
@@ -40,8 +49,11 @@ QtObject {
 
     signal updated
 
-    property var db: null
     property bool initialized: false
+    property bool loadedOnce: false           // refreshed at least once this session
+
+    readonly property string cacheKey: isLiiga ? "cache_liiga" : "cache"
+    readonly property string logosKey: isLiiga ? "logos_liiga" : "logos"
 
     // ------------------------------------------------------------------
     // translations
@@ -65,83 +77,46 @@ QtObject {
         return I18n.dayLabel(lang, key, now)
     }
 
+    // Round / series label of a match row.
+    function roundText(m) {
+        if (!m) {
+            return ""
+        }
+        return m.round ? m.round : (m.phase ? tr(m.phase) : "")
+    }
+
+    // "Final", "Final · OT", "Päättynyt · vl."
+    function finalText(m) {
+        if (m && m.extra === "OT") {
+            return tr("final") + " · " + tr("otShort")
+        }
+        if (m && m.extra === "SO") {
+            return tr("final") + " · " + tr("soShort")
+        }
+        return tr("final")
+    }
+
     // ------------------------------------------------------------------
     // persistence
     // ------------------------------------------------------------------
 
     function init() {
-        if (initialized) {
+        if (initialized || !settings) {
             return
         }
+        settings.init()
         initialized = true
-        try {
-            db = LocalStorage.openDatabaseSync("HockeyLive", "1.0", "Hockey Live cache", 20000000)
-            db.transaction(function (tx) {
-                tx.executeSql("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)")
-            })
-        } catch (e) {
-            db = null
-            console.log("HockeyLive: no local database: " + e)
+        if (!isLiiga) {
+            tournamentOverride = parseInt(settings.readKv("tournamentOverride"), 10) || 0
         }
-        languageSetting = readKv("languageSetting") || "auto"
-        liveUpdates = readKv("liveUpdates") !== "false"
-        liveInterval = parseInt(readKv("liveInterval"), 10) || 30
-        tournamentOverride = parseInt(readKv("tournamentOverride"), 10) || 0
         loadCache()
     }
 
-    function readKv(key) {
-        var out = ""
-        if (!db) {
-            return out
-        }
-        try {
-            db.readTransaction(function (tx) {
-                var r = tx.executeSql("SELECT value FROM kv WHERE key=?", [key])
-                if (r.rows.length > 0) {
-                    out = r.rows.item(0).value
-                }
-            })
-        } catch (e) {
-            console.log("HockeyLive: read " + key + ": " + e)
-        }
-        return out
-    }
-
-    function writeKv(key, value) {
-        if (!db) {
+    function saveCache() {
+        if (!settings) {
             return
         }
-        try {
-            db.transaction(function (tx) {
-                tx.executeSql("INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)", [key, value])
-            })
-        } catch (e) {
-            console.log("HockeyLive: write " + key + ": " + e)
-        }
-    }
-
-    function readJson(key, fallback) {
-        var raw = readKv(key)
-        if (!raw) {
-            return fallback
-        }
-        try {
-            return JSON.parse(raw)
-        } catch (e) {
-            return fallback
-        }
-    }
-
-    function saveSettings() {
-        writeKv("languageSetting", languageSetting)
-        writeKv("liveUpdates", liveUpdates ? "true" : "false")
-        writeKv("liveInterval", String(liveInterval))
-        writeKv("tournamentOverride", String(tournamentOverride))
-    }
-
-    function saveCache() {
-        writeKv("cache", JSON.stringify({
+        settings.writeKv(cacheKey, JSON.stringify({
             seasonId: seasonId, seasonName: seasonName,
             tournamentId: tournamentId, tournamentName: tournamentName,
             tournaments: tournaments, teams: teams, standings: standings,
@@ -151,12 +126,12 @@ QtObject {
     }
 
     function loadCache() {
-        var c = readJson("cache", null)
+        var c = settings.readJson(cacheKey, null)
         if (c) {
             seasonId = c.seasonId || 0
             seasonName = c.seasonName || ""
             tournamentId = c.tournamentId || 0
-            tournamentName = c.tournamentName || "EHL"
+            tournamentName = c.tournamentName || leagueName
             tournaments = c.tournaments || []
             teams = c.teams || {}
             standings = c.standings || []
@@ -165,7 +140,11 @@ QtObject {
             goalies = c.goalies || []
             lastUpdated = c.lastUpdated || ""
         }
-        logos = readJson("logos", {})
+        logos = settings.readJson(logosKey, {})
+    }
+
+    function hasData() {
+        return matches.length > 0 || standings.length > 0
     }
 
     // ------------------------------------------------------------------
@@ -237,6 +216,12 @@ QtObject {
         }
         busy = true
         now = new Date()
+        if (isLiiga) {
+            refreshLiiga(0, function (err) {
+                finish(err, cb)
+            })
+            return
+        }
         resolveSeason(0, function (err) {
             if (err) {
                 finish(err, cb)
@@ -253,6 +238,8 @@ QtObject {
             })
         })
     }
+
+    // --- EHL (live.hockey.no) ------------------------------------------
 
     // Newest started season owned by NIF hockey (tries this year and the
     // previous one, like live.hockey.no does).
@@ -329,12 +316,84 @@ QtObject {
         })
     }
 
+    // --- Liiga (liiga.fi/api/v2) ---------------------------------------
+
+    // Regular season + playoffs games, standings and player statistics of
+    // the current season; falls back to the previous season when the new
+    // one has no schedule yet.
+    function refreshLiiga(attempt, cb) {
+        var season = Liiga.seasonFor(now) - attempt
+        getAll([Liiga.gamesUrl(season, "runkosarja"), Liiga.gamesUrl(season, "playoffs"),
+                Liiga.standingsUrl(season), Liiga.playersUrl(season)], function (err, r) {
+            var regular = r[0] || []
+            if (regular.length === 0 && attempt < 1 && !err) {
+                refreshLiiga(attempt + 1, cb)
+                return
+            }
+            if (regular.length === 0 && (r[1] || []).length === 0) {
+                cb(err || tr("noSeason"))
+                return
+            }
+            var t = Liiga.teamMap(r[2], r[3] || [])
+            Liiga.addTeamsFromGames(t, regular)
+            seasonId = season
+            seasonName = Liiga.seasonLabel(season)
+            tournamentId = season
+            tournamentName = "Liiga"
+            tournaments = []
+            teams = t
+            logos = Liiga.logoMap(t)
+            settings.writeKv(logosKey, JSON.stringify(logos))
+            if (r[2]) {
+                standings = Liiga.normalizeStandings(r[2], t)
+            }
+            setMatches(Liiga.normalizeGames([regular, r[1] || []], t))
+            Api.refreshStates(matches, now)
+            if (r[3]) {
+                players = Liiga.normalizePlayers(r[3], t)
+            }
+            goalies = []
+            refreshLiveScores()
+            cb(err)
+        })
+    }
+
+    // label function for Liiga.normalizeDetail
+    function liigaLabel(key, n) {
+        return n !== undefined ? tr(key, n) : tr(key)
+    }
+
+    // Apply a live game's state/score from its detail to the match list.
+    function applyLiigaUpdate(matchId, u) {
+        var changed = false
+        for (var i = 0; i < matches.length; i++) {
+            var m = matches[i]
+            if (m.matchId !== matchId) {
+                continue
+            }
+            if (u.state === "finished" || u.state === "live") {
+                if (m.state !== u.state || m.homeGoals !== u.homeGoals || m.awayGoals !== u.awayGoals) {
+                    changed = true
+                }
+                m.state = u.state
+                m.homeGoals = u.homeGoals
+                m.awayGoals = u.awayGoals
+                m.extra = u.extra
+                m.spectators = u.spectators || m.spectators
+            }
+        }
+        return changed
+    }
+
+    // ------------------------------------------------------------------
+
     function setMatches(list) {
         matches = list
         days = Api.matchDays(list)
     }
 
     function finish(err, cb) {
+        loadedOnce = true
         lastError = err || ""
         if (!err) {
             lastUpdated = Qt.formatTime(new Date(), "hh:mm")
@@ -347,10 +406,14 @@ QtObject {
         }
     }
 
-    // Logos for all teams in one request; cached locally, re-fetched only
-    // for teams that do not have one yet. Some teams have no logo of their
-    // own, so the club (parent organisation) logo is used as fallback.
+    // EHL logos for all teams in one request; cached locally, re-fetched
+    // only for teams that do not have one yet. Some teams have no logo of
+    // their own, so the club (parent organisation) logo is used as fallback.
+    // (Liiga logos are image URLs that come with the standings.)
     function fetchLogos() {
+        if (isLiiga) {
+            return
+        }
         var missing = []
         var orgIds = []
         for (var id in teams) {
@@ -384,7 +447,7 @@ QtObject {
                 }
             }
             logos = merged
-            writeKv("logos", JSON.stringify(merged))
+            settings.writeKv(logosKey, JSON.stringify(merged))
         })
     }
 
@@ -402,7 +465,7 @@ QtObject {
     // ------------------------------------------------------------------
 
     // Called by the timer in the main window. Only does network work when
-    // EHL matches are scheduled or running today.
+    // matches are scheduled or running today.
     function tick() {
         now = new Date()
         if (matches.length === 0) {
@@ -431,6 +494,23 @@ QtObject {
 
     function refreshMatchesOnly() {
         var tid = tournamentId
+        if (isLiiga) {
+            // the season's game list is large: follow live games through
+            // their detail instead and reload the standings only
+            getJson(Liiga.standingsUrl(seasonId), function (err, data) {
+                if (data) {
+                    standings = Liiga.normalizeStandings(data, teams)
+                }
+                refreshLiveScores(function () {
+                    if (!err) {
+                        lastUpdated = Qt.formatTime(new Date(), "hh:mm")
+                        saveCache()
+                    }
+                    updated()
+                })
+            })
+            return
+        }
         getAll([Api.matchesUrl(tid), Api.standingsUrl(tid)], function (err, r) {
             if (tid !== tournamentId) {
                 return
@@ -450,10 +530,37 @@ QtObject {
         })
     }
 
-    function refreshLiveScores() {
+    function refreshLiveScores(done) {
         var ids = liveMatchIds()
         if (ids.length === 0) {
             liveScores = {}
+            if (done) {
+                done()
+            }
+            return
+        }
+        if (isLiiga) {
+            var season = seasonId
+            getAll(ids.map(function (id) { return Liiga.gameUrl(season, id) }), function (err, r) {
+                var scores = {}
+                var changed = false
+                for (var i = 0; i < ids.length; i++) {
+                    if (r[i] && r[i].game) {
+                        var d = Liiga.normalizeDetail(r[i], teams, liigaLabel)
+                        changed = applyLiigaUpdate(ids[i], d.update) || changed
+                        if (d.update.state !== "scheduled") {
+                            scores[ids[i]] = { home: d.update.homeGoals, away: d.update.awayGoals }
+                        }
+                    }
+                }
+                liveScores = scores
+                if (changed) {
+                    matches = matches.slice()
+                }
+                if (done) {
+                    done()
+                }
+            })
             return
         }
         getAll(ids.map(function (id) { return Api.goalsUrl(id) }), function (err, r) {
@@ -464,6 +571,9 @@ QtObject {
                 }
             }
             liveScores = scores
+            if (done) {
+                done()
+            }
         })
     }
 
@@ -474,7 +584,13 @@ QtObject {
         }
         if (m.state === "live") {
             var s = liveScores[m.matchId]
-            return s ? s.home + " – " + s.away : "0 – 0"
+            if (s) {
+                return s.home + " – " + s.away
+            }
+            if (m.homeGoals !== null && m.homeGoals !== undefined) {
+                return m.homeGoals + " – " + m.awayGoals
+            }
+            return "0 – 0"
         }
         return m.time
     }
@@ -483,7 +599,42 @@ QtObject {
     // match detail
     // ------------------------------------------------------------------
 
+    function findMatch(matchId) {
+        for (var i = 0; i < matches.length; i++) {
+            if (matches[i].matchId === matchId) {
+                return matches[i]
+            }
+        }
+        return null
+    }
+
     function fetchMatchDetail(matchId, cb) {
+        if (isLiiga) {
+            var m = findMatch(matchId)
+            var season = m && m.season ? m.season : seasonId
+            getJson(Liiga.gameUrl(season, matchId), function (err, data) {
+                if (!data || !data.game) {
+                    cb(err, { goals: [], penalties: [], periods: [] })
+                    return
+                }
+                var d = Liiga.normalizeDetail(data, teams, liigaLabel)
+                if (applyLiigaUpdate(matchId, d.update)) {
+                    if (d.update.state === "live") {
+                        var s = {}
+                        for (var k in liveScores) {
+                            if (liveScores.hasOwnProperty(k)) {
+                                s[k] = liveScores[k]
+                            }
+                        }
+                        s[matchId] = { home: d.update.homeGoals, away: d.update.awayGoals }
+                        liveScores = s
+                    }
+                    matches = matches.slice()
+                }
+                cb(err, d)
+            })
+            return
+        }
         getAll([Api.goalsUrl(matchId), Api.penaltiesUrl(matchId)], function (err, r) {
             var goals = Api.normalizeGoals(r[0] || [])
             cb(err, {
@@ -496,9 +647,9 @@ QtObject {
 
     function selectTournament(id) {
         tournamentOverride = id
-        saveSettings()
+        if (settings) {
+            settings.writeKv("tournamentOverride", String(id))
+        }
         refreshAll()
     }
-
-    Component.onCompleted: init()
 }

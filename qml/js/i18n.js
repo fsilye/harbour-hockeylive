@@ -1,6 +1,6 @@
 .pragma library
 
-// UI strings in Norwegian Bokmål (nb) and English (en).
+// UI strings in Norwegian Bokmål (nb), English (en) and Finnish (fi).
 // Plain JS tables instead of Qt .qm files: the app is QML-only (no
 // compiled binary), and this allows switching language at runtime from
 // Settings without restarting.
@@ -73,6 +73,27 @@ var STRINGS = {
         langAuto: "Automatisk (systemspråk)",
         langNb: "Norsk bokmål",
         langEn: "English",
+        langFi: "Suomi",
+        league: "Liga",
+        leagueEhl: "EHL (Norge)",
+        leagueLiiga: "Liiga (Finland)",
+        coverLeague: "Liga på coveret",
+        coverSame: "Samme som i appen",
+        coverDesc: "Hvilke kamper og tabell som vises når appen er minimert",
+        switchLeague: "Vis %1",
+        regularSeason: "Grunnserie",
+        playoffs: "Sluttspill",
+        qualification: "Kvalifisering",
+        periodN: "%1. periode",
+        overtime: "Overtid",
+        shootout: "Straffeslagkonkurranse",
+        ppGoal: "overtall",
+        shGoal: "undertall",
+        minutes: "%1 min",
+        otShort: "e.o.",
+        soShort: "e.str.",
+        plusMinus: "Pluss/minus",
+        dataSourceLiiga: "Data fra liiga.fi (Liiga Oy). Appen er uoffisiell og ikke tilknyttet Liiga.",
         liveUpdates: "Live-oppdatering",
         liveUpdatesDesc: "Henter nye resultater mens appen er åpen og det spilles kamper",
         interval: "Oppdateringsintervall",
@@ -151,6 +172,27 @@ var STRINGS = {
         langAuto: "Automatic (system language)",
         langNb: "Norsk bokmål",
         langEn: "English",
+        langFi: "Suomi",
+        league: "League",
+        leagueEhl: "EHL (Norway)",
+        leagueLiiga: "Liiga (Finland)",
+        coverLeague: "League on cover",
+        coverSame: "Same as in the app",
+        coverDesc: "Which matches and standings are shown when the app is minimised",
+        switchLeague: "Show %1",
+        regularSeason: "Regular season",
+        playoffs: "Playoffs",
+        qualification: "Qualification",
+        periodN: "Period %1",
+        overtime: "Overtime",
+        shootout: "Shootout",
+        ppGoal: "power play",
+        shGoal: "short-handed",
+        minutes: "%1 min",
+        otShort: "OT",
+        soShort: "SO",
+        plusMinus: "Plus/minus",
+        dataSourceLiiga: "Data from liiga.fi (Liiga Oy). This app is unofficial and not affiliated with Liiga.",
         liveUpdates: "Live updates",
         liveUpdatesDesc: "Fetch new results while the app is open and matches are being played",
         interval: "Update interval",
@@ -161,15 +203,118 @@ var STRINGS = {
         logosNote: "Team logos are fetched from the same source and shown when available.",
         weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
         months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    },
+    fi: {
+        appName: "Hockey Live",
+        scoreboard: "Tulostaulu",
+        standings: "Sarjataulukko",
+        schedule: "Otteluohjelma",
+        statistics: "Tilastot",
+        settings: "Asetukset",
+        about: "Tietoja",
+        refresh: "Päivitä",
+        updating: "Päivitetään…",
+        updated: "Päivitetty %1",
+        never: "ei koskaan",
+        today: "Tänään",
+        yesterday: "Eilen",
+        tomorrow: "Huomenna",
+        live: "LIVE",
+        final: "Päättynyt",
+        noMatchesDay: "Ei otteluita tänä päivänä",
+        noData: "Ei vielä tietoja",
+        pullToRefresh: "Päivitä vetämällä alas",
+        networkError: "Verkkovirhe",
+        httpError: "HTTP-virhe %1",
+        noSeason: "Aktiivista kautta ei löytynyt",
+        noTournament: "EHL:ää ei löytynyt kaudelta %1",
+        team: "Joukkue",
+        colPlayed: "O",
+        colWins: "V",
+        colOtWins: "JV",
+        colOtLosses: "JH",
+        colLosses: "H",
+        colDiff: "+/-",
+        colPoints: "P",
+        legendStandings: "O ottelut · V voitot · JV jatkoaika-/voittolaukausvoitot · JH jatkoaika-/voittolaukaustappiot · H tappiot · P pisteet",
+        points: "Pisteet",
+        goals: "Maalit",
+        assists: "Syötöt",
+        pim: "Jäähyminuutit",
+        goalies: "Maalivahdit",
+        savePct: "Torjunta-%",
+        gaa: "GAA",
+        games: "Ottelut",
+        gamesShort: "%1 o",
+        category: "Kategoria",
+        goalsAssists: "%1 M, %2 S",
+        goalieLine: "%1 o · %2 GAA · %3 torjuntaa",
+        round: "Kierros",
+        arena: "Halli",
+        spectators: "%1 katsojaa",
+        periods: "Erät",
+        goalsHeader: "Maalit",
+        penalties: "Jäähyt",
+        noGoals: "Ei maaleja",
+        assistBy: "Syöttäjät: %1",
+        unassisted: "Ei syöttäjää",
+        emptyNet: "tyhjä maali",
+        penaltyShot: "rangaistuslaukaus",
+        gwg: "voittomaali",
+        liveAuto: "Päivittyy automaattisesti",
+        startsAt: "Alkaa klo %1",
+        upcoming: "Tulevat",
+        results: "Tulokset",
+        allMatches: "Kaikki ottelut",
+        jumpToNext: "Siirry seuraavaan otteluun",
+        language: "Kieli",
+        langAuto: "Automaattinen (järjestelmän kieli)",
+        langNb: "Norsk bokmål",
+        langEn: "English",
+        langFi: "Suomi",
+        league: "Sarja",
+        leagueEhl: "EHL (Norja)",
+        leagueLiiga: "Liiga (Suomi)",
+        coverLeague: "Sarja kannessa",
+        coverSame: "Sama kuin sovelluksessa",
+        coverDesc: "Mitkä ottelut ja sarjataulukko näytetään, kun sovellus on pienennetty",
+        switchLeague: "Näytä %1",
+        regularSeason: "Runkosarja",
+        playoffs: "Pudotuspelit",
+        qualification: "Karsinta",
+        periodN: "%1. erä",
+        overtime: "Jatkoaika",
+        shootout: "Voittolaukauskilpailu",
+        ppGoal: "ylivoima",
+        shGoal: "alivoima",
+        minutes: "%1 min",
+        otShort: "ja.",
+        soShort: "vl.",
+        plusMinus: "Plus/miinus",
+        liveUpdates: "Live-päivitys",
+        liveUpdatesDesc: "Hakee uudet tulokset, kun sovellus on auki ja otteluita pelataan",
+        interval: "Päivitysväli",
+        seconds: "%1 s",
+        tournament: "Sarja",
+        season: "Kausi",
+        dataSource: "Tiedot: live.hockey.no (Norjan jääkiekkoliitto). Sovellus on epävirallinen, eikä se liity NIHF:ään.",
+        dataSourceLiiga: "Tiedot: liiga.fi (Liiga Oy). Sovellus on epävirallinen, eikä se liity Liigaan.",
+        logosNote: "Joukkueiden logot haetaan samasta lähteestä ja näytetään, kun ne ovat saatavilla.",
+        weekdays: ["sunnuntai", "maanantai", "tiistai", "keskiviikko", "torstai", "perjantai", "lauantai"],
+        months: ["tammikuuta", "helmikuuta", "maaliskuuta", "huhtikuuta", "toukokuuta", "kesäkuuta", "heinäkuuta", "elokuuta", "syyskuuta", "lokakuuta", "marraskuuta", "joulukuuta"]
     }
 };
 
-// Norwegian (nb, nn, no) system locales get Bokmål, everything else English.
+// Norwegian (nb, nn, no) system locales get Bokmål, Finnish ones Finnish,
+// everything else English.
 function resolve(setting, systemLocale) {
-    if (setting === "nb" || setting === "en") {
+    if (setting === "nb" || setting === "en" || setting === "fi") {
         return setting;
     }
     var l = String(systemLocale || "").toLowerCase();
+    if (l.indexOf("fi") === 0) {
+        return "fi";
+    }
     return (l.indexOf("nb") === 0 || l.indexOf("nn") === 0 || l.indexOf("no") === 0) ? "nb" : "en";
 }
 
@@ -217,7 +362,7 @@ function dayLabel(lang, key, now) {
 
 function longDate(lang, d) {
     var months = t(lang, "months");
-    if (lang === "nb") {
+    if (lang === "nb" || lang === "fi") {
         return d.getDate() + ". " + months[d.getMonth()];
     }
     return months[d.getMonth()] + " " + d.getDate();

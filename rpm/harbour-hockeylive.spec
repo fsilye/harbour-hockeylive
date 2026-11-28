@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
-Summary: Hockey Live - EHL resultattavle, tabell, terminliste og statistikk
-Version: 1.0.0
+Summary: Hockey Live - EHL og Liiga: resultattavle, tabell, terminliste og statistikk
+Version: 1.1.0
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -13,10 +13,11 @@ Requires: libsailfishapp-launcher
 %define _binary_payload w9.gzdio
 
 %description
-Hockey Live shows the Norwegian top ice hockey league (EHL): live
-scoreboard, standings, schedule, match details (goals, assists, penalties)
-and player/goalie statistics, with team logos. Norwegian Bokmål and English.
-Data comes from live.hockey.no (Norges Ishockeyforbund). Unofficial app.
+Hockey Live shows the Norwegian (EHL) and Finnish (Liiga) top ice hockey
+leagues: live scoreboard, standings, schedule, match details (goals,
+assists, penalties) and player statistics, with team logos. Norwegian
+Bokmål, English and Finnish. Data comes from live.hockey.no (Norges
+Ishockeyforbund) and liiga.fi. Unofficial app.
 
 %prep
 %setup -q
@@ -43,6 +44,13 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.1.0
+- Liiga (Finland): scoreboard, standings, schedule, game details and player
+  statistics from liiga.fi/api/v2, with team logos
+- Choose the league in Settings or from the scoreboard pull-down menu
+- Choose the league shown on the cover (same as app, EHL or Liiga)
+- Finnish user interface
+- Standings: column titles stay visible while scrolling
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.0.0
 - First release: live scoreboard, standings, schedule, match details and
   player/goalie statistics for EHL with team logos
