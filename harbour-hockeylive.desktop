@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Hockey Live
+Name[nb]=Hockey Live
+Comment=EHL scoreboard, standings, schedule and statistics
+Comment[nb]=Resultattavle, tabell, terminliste og statistikk for EHL
+Icon=harbour-hockeylive
+Exec=sailfish-qml harbour-hockeylive
+X-Nemo-Application-Type=silica-qt5
+
+[X-Sailjail]
+Permissions=Internet
+OrganizationName=io.github.frankps
+ApplicationName=HockeyLive

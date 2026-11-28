@@ -1,0 +1,7 @@
+*.rpm
+RPMS/
+__pycache__/
+*.pyc
+.qtc*
+*.user
+dist/
