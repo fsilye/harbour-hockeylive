@@ -79,7 +79,7 @@ Liiga, SHL or Metal Ligaen).
   shot); when the match is finished, a **Statistics** tab shows
   home team | statistic | away team: goals, shots, faceoff %, power play %
   and penalty kill %
-- **Statistikk / Statistics** – points, goals, assists, penalty minutes and
+- **Statistics** – points, goals, assists, penalty minutes and
   goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
 - **Favorite teams** – tap the star under a team on a match page; the
