@@ -3,12 +3,9 @@
 A Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen) and **Liiga** (the top Finnish league). Pure QML
 (Silica) app, launched with `sailfish-qml`, built for the Jolla Phone
 (Sailfish OS 5.x, aarch64).
-=======
-(Elitehockeyligaen). 
 
-The app is coded with Claude Code. It is written as Pure QML (Silica) app, launched with `sailfish-qml`,
+The app is coded with **Claude Code**. It is written as Pure QML (Silica) app, launched with `sailfish-qml`,
 built for the Jolla Phone (Sailfish OS 5.x, aarch64).
->>>>>>> df7a7412d07c60a4ee3968f7746e51ed5aba93db
 
 | Resultattavle | Tabell | Statistics (English) |
 |---|---|---|
