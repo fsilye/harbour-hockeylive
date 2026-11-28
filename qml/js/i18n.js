@@ -1,7 +1,7 @@
 .pragma library
 
-// UI strings in Norwegian Bokmål (nb), English (en), Finnish (fi) and
-// Swedish (sv).
+// UI strings in Norwegian Bokmål (nb), English (en), Finnish (fi),
+// Swedish (sv) and Danish (da).
 // Plain JS tables instead of Qt .qm files: the app is QML-only (no
 // compiled binary), and this allows switching language at runtime from
 // Settings without restarting.
@@ -76,6 +76,9 @@ var STRINGS = {
         langEn: "English",
         langFi: "Suomi",
         langSv: "Svenska",
+        langDa: "Dansk",
+        leagueMetal: "Metal Ligaen (Danmark)",
+        dataSourceMetal: "Data fra metalligaen.dk (Danmarks Ishockey Union). Appen er uoffisiell og ikke tilknyttet Metal Ligaen.",
         leagueShl: "SHL (Sverige)",
         dataSourceShl: "Data fra shl.se (Svenska Hockeyligan). Appen er uoffisiell og ikke tilknyttet SHL.",
         league: "Liga",
@@ -178,6 +181,9 @@ var STRINGS = {
         langEn: "English",
         langFi: "Suomi",
         langSv: "Svenska",
+        langDa: "Dansk",
+        leagueMetal: "Metal Ligaen (Denmark)",
+        dataSourceMetal: "Data from metalligaen.dk (Danish Ice Hockey Union). This app is unofficial and not affiliated with Metal Ligaen.",
         leagueShl: "SHL (Sweden)",
         dataSourceShl: "Data from shl.se (Svenska Hockeyligan). This app is unofficial and not affiliated with SHL.",
         league: "League",
@@ -280,6 +286,9 @@ var STRINGS = {
         langEn: "English",
         langFi: "Suomi",
         langSv: "Svenska",
+        langDa: "Dansk",
+        leagueMetal: "Metal Ligaen (Tanska)",
+        dataSourceMetal: "Tiedot: metalligaen.dk (Tanskan jääkiekkoliitto). Sovellus on epävirallinen, eikä se liity Metal Ligaeniin.",
         leagueShl: "SHL (Ruotsi)",
         dataSourceShl: "Tiedot: shl.se (Svenska Hockeyligan). Sovellus on epävirallinen, eikä se liity SHL:ään.",
         league: "Sarja",
@@ -382,6 +391,9 @@ var STRINGS = {
         langEn: "English",
         langFi: "Suomi",
         langSv: "Svenska",
+        langDa: "Dansk",
+        leagueMetal: "Metal Ligaen (Danmark)",
+        dataSourceMetal: "Data från metalligaen.dk (Danmarks Ishockey Union). Appen är inofficiell och inte knuten till Metal Ligaen.",
         league: "Liga",
         leagueEhl: "EHL (Norge)",
         leagueLiiga: "Liiga (Finland)",
@@ -414,14 +426,119 @@ var STRINGS = {
         logosNote: "Lagens logotyper hämtas från samma källa och visas när de finns.",
         weekdays: ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"],
         months: ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
+    },
+    da: {
+        appName: "Hockey Live",
+        scoreboard: "Resultattavle",
+        standings: "Stilling",
+        schedule: "Kampprogram",
+        statistics: "Statistik",
+        settings: "Indstillinger",
+        about: "Om",
+        refresh: "Opdater",
+        updating: "Opdaterer…",
+        updated: "Opdateret %1",
+        never: "aldrig",
+        today: "I dag",
+        yesterday: "I går",
+        tomorrow: "I morgen",
+        live: "LIVE",
+        final: "Slut",
+        noMatchesDay: "Ingen kampe denne dag",
+        noData: "Ingen data endnu",
+        pullToRefresh: "Træk ned for at opdatere",
+        networkError: "Netværksfejl",
+        httpError: "HTTP-fejl %1",
+        noSeason: "Ingen aktiv sæson fundet",
+        noTournament: "EHL blev ikke fundet i sæsonen %1",
+        team: "Hold",
+        colPlayed: "K",
+        colWins: "V",
+        colOtWins: "VO",
+        colOtLosses: "TO",
+        colLosses: "T",
+        colDiff: "+/-",
+        colPoints: "P",
+        legendStandings: "K kampe · V sejre · VO sejre efter forlænget spil/straffeslag · TO nederlag efter forlænget spil/straffeslag · T nederlag · P point",
+        points: "Point",
+        goals: "Mål",
+        assists: "Assists",
+        pim: "Udvisningsminutter",
+        goalies: "Målmænd",
+        savePct: "Redn.%",
+        gaa: "GAA",
+        games: "Kampe",
+        gamesShort: "%1 k",
+        category: "Kategori",
+        goalsAssists: "%1 M, %2 A",
+        goalieLine: "%1 k · %2 GAA · %3 redn.",
+        round: "Runde",
+        arena: "Arena",
+        spectators: "%1 tilskuere",
+        periods: "Perioder",
+        goalsHeader: "Mål",
+        penalties: "Udvisninger",
+        noGoals: "Ingen mål registreret",
+        assistBy: "Assist: %1",
+        unassisted: "Uden assist",
+        emptyNet: "tomt mål",
+        penaltyShot: "straffeslag",
+        gwg: "afgørende",
+        liveAuto: "Opdateres automatisk",
+        startsAt: "Starter kl. %1",
+        upcoming: "Kommende",
+        results: "Resultater",
+        allMatches: "Alle kampe",
+        jumpToNext: "Gå til næste kamp",
+        language: "Sprog",
+        langAuto: "Automatisk (systemsprog)",
+        langNb: "Norsk bokmål",
+        langEn: "English",
+        langFi: "Suomi",
+        langSv: "Svenska",
+        langDa: "Dansk",
+        league: "Liga",
+        leagueEhl: "EHL (Norge)",
+        leagueLiiga: "Liiga (Finland)",
+        leagueShl: "SHL (Sverige)",
+        leagueMetal: "Metal Ligaen (Danmark)",
+        coverLeague: "Liga på coveret",
+        coverSame: "Samme som i appen",
+        coverDesc: "Hvilke kampe og hvilken stilling der vises, når appen er minimeret",
+        switchLeague: "Vis %1",
+        regularSeason: "Grundspil",
+        playoffs: "Slutspil",
+        qualification: "Kvalifikation",
+        periodN: "%1. periode",
+        overtime: "Forlænget spil",
+        shootout: "Straffeslagskonkurrence",
+        ppGoal: "powerplay",
+        shGoal: "boxplay",
+        minutes: "%1 min",
+        otShort: "e.f.",
+        soShort: "e.str.",
+        plusMinus: "Plus/minus",
+        liveUpdates: "Live-opdatering",
+        liveUpdatesDesc: "Henter nye resultater, mens appen er åben og der spilles kampe",
+        interval: "Opdateringsinterval",
+        seconds: "%1 s",
+        tournament: "Turnering",
+        season: "Sæson",
+        dataSource: "Data fra live.hockey.no (Norges Ishockeyforbund). Appen er uofficiel og ikke tilknyttet NIHF.",
+        dataSourceLiiga: "Data fra liiga.fi (Liiga Oy). Appen er uofficiel og ikke tilknyttet Liiga.",
+        dataSourceShl: "Data fra shl.se (Svenska Hockeyligan). Appen er uofficiel og ikke tilknyttet SHL.",
+        dataSourceMetal: "Data fra metalligaen.dk (Danmarks Ishockey Union). Appen er uofficiel og ikke tilknyttet Metal Ligaen.",
+        logosNote: "Holdenes logoer hentes fra samme kilde og vises, når de er tilgængelige.",
+        weekdays: ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"],
+        months: ["jan.", "feb.", "marts", "april", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."]
     }
 };
 
 // Norwegian (nb, nn, no) system locales get Bokmål, Finnish ones Finnish,
-// Swedish ones Swedish,
+// Swedish ones Swedish, Danish ones Danish,
 // everything else English.
 function resolve(setting, systemLocale) {
-    if (setting === "nb" || setting === "en" || setting === "fi" || setting === "sv") {
+    if (setting === "nb" || setting === "en" || setting === "fi" || setting === "sv" || setting === "da") {
         return setting;
     }
     var l = String(systemLocale || "").toLowerCase();
@@ -430,6 +547,9 @@ function resolve(setting, systemLocale) {
     }
     if (l.indexOf("sv") === 0) {
         return "sv";
+    }
+    if (l.indexOf("da") === 0) {
+        return "da";
     }
     return (l.indexOf("nb") === 0 || l.indexOf("nn") === 0 || l.indexOf("no") === 0) ? "nb" : "en";
 }
@@ -478,7 +598,7 @@ function dayLabel(lang, key, now) {
 
 function longDate(lang, d) {
     var months = t(lang, "months");
-    if (lang === "nb" || lang === "fi") {
+    if (lang === "nb" || lang === "fi" || lang === "da") {
         return d.getDate() + ". " + months[d.getMonth()];
     }
     if (lang === "sv") {

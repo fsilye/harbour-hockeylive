@@ -2,17 +2,18 @@ import QtQuick 2.6
 import "js/api.js" as Api
 import "js/liiga.js" as Liiga
 import "js/shl.js" as Shl
+import "js/metal.js" as Metal
 import "js/i18n.js" as I18n
 
 // Data store for one league: cache, network access and live polling.
-// There is one instance per league (EHL, Liiga, SHL); settings and the local
+// There is one instance per league (EHL, Liiga, SHL, Metal Ligaen); settings and the local
 // database are shared through `settings`. Pages get a store as a property
 // and only read it / call its methods.
 QtObject {
     id: store
 
     property QtObject settings: null
-    property string league: "ehl"             // "ehl" | "liiga" | "shl"
+    property string league: "ehl"             // "ehl" | "liiga" | "shl" | "metal"
 
     // --- derived from the shared settings ---
     readonly property string lang: settings ? settings.lang : "en"
@@ -20,7 +21,10 @@ QtObject {
     readonly property int liveInterval: settings ? settings.liveInterval : 30
     readonly property bool isLiiga: league === "liiga"
     readonly property bool isShl: league === "shl"
-    readonly property string leagueName: isLiiga ? "Liiga" : (isShl ? "SHL" : "EHL")
+    readonly property bool isMetal: league === "metal"
+    readonly property string leagueName: isLiiga ? "Liiga" : (isShl ? "SHL" : (isMetal ? "Metal Ligaen" : "EHL"))
+    // fits the cover header
+    readonly property string leagueShortName: isMetal ? "Metal" : leagueName
     // statistics categories offered by the league's data source
     readonly property var statCategories: isLiiga ? ["points", "goals", "assists", "pim", "plusMinus"]
                                                   : ["points", "goals", "assists", "pim", "goalies"]
@@ -236,6 +240,12 @@ QtObject {
             })
             return
         }
+        if (isMetal) {
+            refreshMetal(0, function (err) {
+                finish(err, cb)
+            })
+            return
+        }
         resolveSeason(0, function (err) {
             if (err) {
                 finish(err, cb)
@@ -421,6 +431,51 @@ QtObject {
                     cb(err2 || err3)
                 })
             })
+        })
+    }
+
+    // --- Metal Ligaen (metalligaen.dk) ---------------------------------
+
+    // Matches (regular season + playoffs) and table of the season, player
+    // and goalie statistics; falls back to the previous season when the new
+    // one has no schedule yet.
+    function refreshMetal(attempt, cb) {
+        var year = Metal.seasonFor(now) - attempt
+        getAll([Metal.matchesUrl(year), Metal.tableUrl(year), Metal.playersUrl(), Metal.goaliesUrl()],
+               function (err, r) {
+            var list = (r[0] && r[0].matches) || []
+            if (list.length === 0 && attempt < 1) {
+                refreshMetal(attempt + 1, cb)
+                return
+            }
+            if (list.length === 0) {
+                cb(err || tr("noSeason"))
+                return
+            }
+            var t = Metal.teamMap(r[1], r[0])
+            seasonId = year
+            seasonName = Metal.seasonLabel(year)
+            tournamentId = year
+            tournamentName = "Metal Ligaen"
+            tournaments = []
+            teams = t
+            logos = Metal.logoMap(t)
+            settings.writeKv(logosKey, JSON.stringify(logos))
+            if (r[1]) {
+                standings = Metal.normalizeStandings(r[1], t)
+            }
+            setMatches(Metal.normalizeMatches(r[0], t))
+            Api.refreshStates(matches, now)
+            if (r[2]) {
+                players = Metal.normalizePlayers(r[2], t)
+            }
+            if (r[3]) {
+                goalies = Metal.normalizeGoalies(r[3], t)
+            }
+            liveScores = {}
+            // the statistics site is a separate server: its failure must not
+            // hide the matches and the table
+            cb(r[0] && r[1] ? null : err)
         })
     }
 
@@ -625,6 +680,24 @@ QtObject {
             })
             return
         }
+        if (isMetal) {
+            // the match list carries live scores and states
+            getAll([Metal.matchesUrl(seasonId), Metal.tableUrl(seasonId)], function (err, r) {
+                if (r[0] && r[0].matches) {
+                    setMatches(Metal.normalizeMatches(r[0], teams))
+                    Api.refreshStates(matches, new Date())
+                }
+                if (r[1]) {
+                    standings = Metal.normalizeStandings(r[1], teams)
+                }
+                if (!err) {
+                    lastUpdated = Qt.formatTime(new Date(), "hh:mm")
+                    saveCache()
+                }
+                updated()
+            })
+            return
+        }
         if (isShl) {
             getJson(Shl.standingsUrl(ssgtUuid), function (err, data) {
                 if (data) {
@@ -661,7 +734,7 @@ QtObject {
 
     function refreshLiveScores(done) {
         var ids = liveMatchIds()
-        if (ids.length === 0) {
+        if (ids.length === 0 || isMetal) {
             liveScores = {}
             if (done) {
                 done()
@@ -770,6 +843,18 @@ QtObject {
     }
 
     function fetchMatchDetail(matchId, cb) {
+        if (isMetal) {
+            getJson(Metal.matchUrl(matchId), function (err, data) {
+                var m = findMatch(matchId) || {}
+                var d = Metal.normalizeDetail(data, m, liigaLabel)
+                if (d.spectators && m.matchId !== undefined && m.spectators !== d.spectators) {
+                    m.spectators = d.spectators
+                    matches = matches.slice()
+                }
+                cb(err, d)
+            })
+            return
+        }
         if (isShl) {
             getAll([Shl.playByPlayUrl(matchId), Shl.gameInfoUrl(matchId)], function (err, r) {
                 var m = findMatch(matchId) || {}

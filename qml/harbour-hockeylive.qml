@@ -10,6 +10,7 @@ ApplicationWindow {
     property alias ehlStore: ehlStore
     property alias liigaStore: liigaStore
     property alias shlStore: shlStore
+    property alias metalStore: metalStore
     // league shown in the app / on the cover (chosen in Settings)
     readonly property var store: settings.store
     readonly property var coverStore: settings.coverStore
@@ -23,6 +24,7 @@ ApplicationWindow {
         ehlStore: ehlStore
         liigaStore: liigaStore
         shlStore: shlStore
+        metalStore: metalStore
     }
 
     Store {
@@ -41,6 +43,12 @@ ApplicationWindow {
         id: shlStore
         settings: settings
         league: "shl"
+    }
+
+    Store {
+        id: metalStore
+        settings: settings
+        league: "metal"
     }
 
     property bool started: false

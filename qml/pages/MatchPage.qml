@@ -140,9 +140,20 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 visible: text !== ""
-                text: !page.match ? "" : page.match.arena +
-                      (page.match.spectators > 0 ? "  ·  " + page.store.tr("spectators", page.match.spectators) : "") +
-                      (page.live && page.store.liveUpdates ? "\n" + page.store.tr("liveAuto") : "")
+                text: {
+                    if (!page.match) {
+                        return ""
+                    }
+                    var parts = []
+                    if (page.match.arena) {
+                        parts.push(page.match.arena)
+                    }
+                    if (page.match.spectators > 0) {
+                        parts.push(page.store.tr("spectators", page.match.spectators))
+                    }
+                    return parts.join("  ·  ") +
+                           (page.live && page.store.liveUpdates ? (parts.length > 0 ? "\n" : "") + page.store.tr("liveAuto") : "")
+                }
             }
 
             // --- periods ------------------------------------------------

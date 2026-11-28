@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
-Summary: Hockey Live - EHL, Liiga og SHL: resultattavle, tabell, terminliste og statistikk
-Version: 1.2.2
+Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
+Version: 1.3.0
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -15,12 +15,12 @@ Requires: qt5-qtsvg-plugin-imageformat-svg
 %define _binary_payload w9.gzdio
 
 %description
-Hockey Live shows the Norwegian (EHL), Finnish (Liiga) and Swedish (SHL)
-top ice hockey leagues: live scoreboard, standings, schedule, match details
-(goals, assists, penalties) and player statistics, with team logos.
-Norwegian Bokmål, English, Finnish and Swedish. Data comes from
-live.hockey.no (Norges Ishockeyforbund), liiga.fi and shl.se. Unofficial
-app.
+Hockey Live shows the Norwegian (EHL), Finnish (Liiga), Swedish (SHL) and
+Danish (Metal Ligaen) top ice hockey leagues: live scoreboard, standings,
+schedule, match details (goals, assists, penalties) and player statistics,
+with team logos. Norwegian Bokmål, English, Finnish, Swedish and Danish.
+Data comes from live.hockey.no (Norges Ishockeyforbund), liiga.fi, shl.se
+and metalligaen.dk. Unofficial app.
 
 %prep
 %setup -q
@@ -47,6 +47,12 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.3.0
+- Metal Ligaen (Denmark): scoreboard, standings, schedule, game details and
+  player/goalie statistics from metalligaen.dk, with team logos
+- Metal Ligaen can also be chosen for the cover
+- Danish user interface
+- Match page: no stray separator when the arena is unknown
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.2.2
 - Fix SHL live scores showing 0-0: while a game is running, shl.se only
   updates the play-by-play feed (schedule and game-info still say

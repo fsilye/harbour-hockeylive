@@ -45,6 +45,12 @@ SHOTS = [
     ("17-shl-statistik", "sv", "shl", "StatsPage.qml", ""),
     ("18-shl-installningar", "sv", "shl", "SettingsPage.qml", ""),
     ("19-shl-cover", "sv", "shl", "COVER", ""),
+    ("20-metal-resultattavle", "da", "metal", "", ""),
+    ("21-metal-stilling", "da", "metal", "StandingsPage.qml", ""),
+    ("22-metal-kamp", "da", "metal", "MATCH", ""),
+    ("23-metal-statistik", "da", "metal", "StatsPage.qml", ""),
+    ("24-metal-indstillinger", "da", "metal", "SettingsPage.qml", ""),
+    ("25-metal-cover", "da", "metal", "COVER", ""),
 ]
 
 HARNESS = r"""

@@ -26,7 +26,7 @@ CoverBackground {
 
         Label {
             width: parent.width
-            text: cover.store.leagueName + " · " +
+            text: cover.store.leagueShortName + " · " +
                   (cover.todays.length > 0 ? cover.store.tr("today") : cover.store.tr("standings"))
             color: Theme.highlightColor
             font.pixelSize: Theme.fontSizeSmall

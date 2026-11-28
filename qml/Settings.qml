@@ -7,13 +7,13 @@ import "js/i18n.js" as I18n
 QtObject {
     id: settings
 
-    property string languageSetting: "auto"   // "auto" | "nb" | "en" | "fi" | "sv"
+    property string languageSetting: "auto"   // "auto" | "nb" | "en" | "fi" | "sv" | "da"
     property bool liveUpdates: true
     property int liveInterval: 30             // seconds
-    property string league: "ehl"             // league shown in the app: "ehl" | "liiga" | "shl"
-    property string coverLeague: "app"        // "app" (same as app) | "ehl" | "liiga" | "shl"
+    property string league: "ehl"             // league shown in the app: "ehl" | "liiga" | "shl" | "metal"
+    property string coverLeague: "app"        // "app" (same as app) | "ehl" | "liiga" | "shl" | "metal"
 
-    readonly property var leagues: ["ehl", "liiga", "shl"]
+    readonly property var leagues: ["ehl", "liiga", "shl", "metal"]
 
     readonly property string lang: I18n.resolve(languageSetting, Qt.locale().name)
     readonly property string effectiveCoverLeague: coverLeague === "app" ? league : coverLeague
@@ -22,11 +22,18 @@ QtObject {
     property QtObject ehlStore: null
     property QtObject liigaStore: null
     property QtObject shlStore: null
+    property QtObject metalStore: null
     readonly property QtObject store: storeFor(league)
     readonly property QtObject coverStore: storeFor(effectiveCoverLeague)
 
     function storeFor(l) {
-        return l === "liiga" ? liigaStore : (l === "shl" ? shlStore : ehlStore)
+        if (l === "liiga") {
+            return liigaStore
+        }
+        if (l === "shl") {
+            return shlStore
+        }
+        return l === "metal" ? metalStore : ehlStore
     }
 
     property var db: null
@@ -84,7 +91,8 @@ QtObject {
     }
 
     function leagueName(l) {
-        return tr(l === "liiga" ? "leagueLiiga" : (l === "shl" ? "leagueShl" : "leagueEhl"))
+        var keys = { liiga: "leagueLiiga", shl: "leagueShl", metal: "leagueMetal" }
+        return tr(keys[l] || "leagueEhl")
     }
 
     // ------------------------------------------------------------------
