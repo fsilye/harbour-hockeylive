@@ -64,20 +64,20 @@ pull-down menu of the scoreboard), and separately which league the
 **cover** shows (**Settings > League on cover**: same as the app, EHL,
 Liiga, SHL or Metal Ligaen).
 
-- **Resultattavle / Scoreboard** – the matches of a match day with live
+- **Scoreboard** – the matches of a match day with live
   scores (today by default, arrows step between match days)
-- **Tabell / Standings** – position, games, regulation wins, overtime /
+- **Standings** – position, games, regulation wins, overtime /
   shootout wins and losses, regulation losses, goal difference, points;
   tap a team for its schedule
-- **Terminliste / Schedule** – the whole season grouped by day, opens at the
+- **Schedule** – the whole season grouped by day, opens at the
   next match; also per team
-- **Kamp / Match** – score, period scores, goals with assists, penalties,
+- **Match** – score, period scores, goals with assists, penalties,
   arena and spectators
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
   goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
 - **Favorite teams** – tap the star under a team on a match page; the
-  **Favoritter / Favorites** page (pull-down menu of the scoreboard) shows
+  **Favorites** page (pull-down menu of the scoreboard) shows
   every favorite team, of any league, with its running and next matches
 - **Team logos** for all teams (fetched from the data source, cached)
 - **Norsk bokmål, English, Suomi (Finnish), Svenska (Swedish) and Dansk
