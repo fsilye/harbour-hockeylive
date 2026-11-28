@@ -13,7 +13,7 @@ The app is coded with **Claude Code**.
 
 The focus has been on getting the native feeling when it comes to presenting the data. To achieve that, I have been using the following skill set: ilpianista/sailfishos-skills. The app has been written as a Pure QML (Silica) app, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new Jolla Phone 2026 (Sailfish OS 5.x, aarch64).
 
-The is ment for the Nordic countries and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
+The Hockey app is ment for the Nordic countries and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
 
 ## Some Screenshots
 
