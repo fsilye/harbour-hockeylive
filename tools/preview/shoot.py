@@ -51,6 +51,8 @@ SHOTS = [
     ("23-metal-statistik", "da", "metal", "StatsPage.qml", ""),
     ("24-metal-indstillinger", "da", "metal", "SettingsPage.qml", ""),
     ("25-metal-cover", "da", "metal", "COVER", ""),
+    ("26-favoritter", "nb", "ehl", "FAVORITES", ""),
+    ("27-cover-favoritter", "nb", "ehl", "COVERFAV", ""),
 ]
 
 HARNESS = r"""
@@ -65,12 +67,13 @@ Item {
     property var pageComponents: ({
         "StandingsPage.qml": standingsC, "StatsPage.qml": statsC,
         "SchedulePage.qml": scheduleC, "MatchPage.qml": matchC,
-        "SettingsPage.qml": settingsC })
+        "SettingsPage.qml": settingsC, "FavoritesPage.qml": favoritesC })
     Component { id: standingsC; StandingsPage {} }
     Component { id: statsC; StatsPage {} }
     Component { id: scheduleC; SchedulePage {} }
     Component { id: matchC; MatchPage {} }
     Component { id: settingsC; SettingsPage {} }
+    Component { id: favoritesC; FavoritesPage {} }
     width: 1080
     height: 2400
 
@@ -96,6 +99,17 @@ Item {
                 settings.languageSetting = "%(lang)s"
                 settings.league = "%(league)s"
                 settings.coverLeague = "app"
+                if ("%(page)s" === "FAVORITES" || "%(page)s" === "COVERFAV") {
+                    // one favorite team per league; the favorites cover
+                    // mode loads (and polls) all their leagues
+                    settings.favorites = [
+                        { league: "ehl", teamId: 708311, name: "Storhamar", abbr: "STO" },
+                        { league: "liiga", teamId: "951626834:ilves", name: "Ilves", abbr: "ILV" },
+                        { league: "shl", teamId: "752c-752c12zB7Z", name: "Färjestad", abbr: "FBK" },
+                        { league: "metal", teamId: 6, name: "Herning", abbr: "HER" }
+                    ]
+                    settings.coverLeague = "favorites"
+                }
                 root.phase = 1
                 return
             }
@@ -111,7 +125,9 @@ Item {
                         }
                         app.item.pageStack.push(matchC,
                                                 { store: store, matchId: m.matchId })
-                    } else if (page === "COVER") {
+                    } else if (page === "FAVORITES") {
+                        app.item.pageStack.push(favoritesC, { settings: settings })
+                    } else if (page === "COVER" || page === "COVERFAV") {
                         var cov = app.item.cover.createObject(root, { store: app.item.coverStore, settings: settings })
                         cov.x = 0; cov.y = 0; cov.z = 100
                         root.coverItem = cov
@@ -125,7 +141,8 @@ Item {
                 }
                 return
             }
-            if (root.phase === 2 && root.waited >= 4000) {
+            var settle = ("%(page)s" === "FAVORITES" || "%(page)s" === "COVERFAV") ? 15000 : 4000
+            if (root.phase === 2 && root.waited >= settle) {
                 root.phase = 3;
                 %(extra)s;
                 (root.coverItem || app.item).grabToImage(function (result) {

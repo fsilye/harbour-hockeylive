@@ -55,6 +55,10 @@ Page {
                 text: page.store.tr("settings")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"), { settings: page.settings })
             }
+            MenuItem {
+                text: page.store.tr("favorites")
+                onClicked: pageStack.push(Qt.resolvedUrl("FavoritesPage.qml"), { settings: page.settings })
+            }
             Repeater {
                 model: page.otherLeagues
                 MenuItem {

@@ -12,11 +12,17 @@ QtObject {
     property int liveInterval: 30             // seconds
     property string league: "ehl"             // league shown in the app: "ehl" | "liiga" | "shl" | "metal"
     property string coverLeague: "app"        // "app" (same as app) | "ehl" | "liiga" | "shl" | "metal"
+                                              // | "favorites" (favorite teams of all leagues)
+    // favorite teams: [{ league, teamId, name, abbr }]
+    property var favorites: []
+    // the favorites page is open: its leagues are polled like the app's
+    property bool favoritesVisible: false
 
     readonly property var leagues: ["ehl", "liiga", "shl", "metal"]
 
     readonly property string lang: I18n.resolve(languageSetting, Qt.locale().name)
-    readonly property string effectiveCoverLeague: coverLeague === "app" ? league : coverLeague
+    readonly property bool coverFavorites: coverLeague === "favorites"
+    readonly property string effectiveCoverLeague: (coverLeague === "app" || coverFavorites) ? league : coverLeague
 
     // set by the main window
     property QtObject ehlStore: null
@@ -59,7 +65,9 @@ QtObject {
         var l = readKv("league")
         league = leagues.indexOf(l) !== -1 ? l : "ehl"
         var c = readKv("coverLeague")
-        coverLeague = leagues.indexOf(c) !== -1 ? c : "app"
+        coverLeague = (leagues.indexOf(c) !== -1 || c === "favorites") ? c : "app"
+        var f = readJson("favorites", [])
+        favorites = (f && f.length !== undefined) ? f : []
     }
 
     function save() {
@@ -68,6 +76,58 @@ QtObject {
         writeKv("liveInterval", String(liveInterval))
         writeKv("league", league)
         writeKv("coverLeague", coverLeague)
+    }
+
+    // ------------------------------------------------------------------
+    // favorite teams
+    // ------------------------------------------------------------------
+
+    function favoriteIndex(l, teamId) {
+        for (var i = 0; i < favorites.length; i++) {
+            if (favorites[i].league === l && String(favorites[i].teamId) === String(teamId)) {
+                return i
+            }
+        }
+        return -1
+    }
+
+    // Reads `favorites`, so bindings re-evaluate when the list changes.
+    function isFavorite(l, teamId) {
+        return teamId !== undefined && teamId !== null && favoriteIndex(l, teamId) !== -1
+    }
+
+    // team: { teamId, name, abbr }
+    function toggleFavorite(l, team) {
+        if (!team || team.teamId === undefined || team.teamId === null) {
+            return
+        }
+        var list = favorites.slice()
+        var i = favoriteIndex(l, team.teamId)
+        if (i !== -1) {
+            list.splice(i, 1)
+        } else {
+            list.push({ league: l, teamId: team.teamId, name: team.name || "", abbr: team.abbr || "" })
+        }
+        favorites = list
+        writeKv("favorites", JSON.stringify(list))
+    }
+
+    // the leagues of the favorite teams, in league order
+    function favoriteLeagues() {
+        var out = []
+        for (var i = 0; i < leagues.length; i++) {
+            for (var j = 0; j < favorites.length; j++) {
+                if (favorites[j].league === leagues[i]) {
+                    out.push(leagues[i])
+                    break
+                }
+            }
+        }
+        return out
+    }
+
+    function favoriteStores() {
+        return favoriteLeagues().map(function (l) { return storeFor(l) })
     }
 
     function setLeague(l) {

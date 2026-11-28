@@ -16,7 +16,13 @@ ApplicationWindow {
     readonly property var coverStore: settings.coverStore
 
     initialPage: Component { ScoreboardPage { store: window.store; settings: window.settings } }
-    cover: Component { CoverPage { store: window.coverStore; settings: window.settings } }
+    cover: Component {
+        CoverPage {
+            store: window.coverStore
+            settings: window.settings
+            onStatusChanged: window.coverActive = (status === Cover.Active)
+        }
+    }
     allowedOrientations: defaultAllowedOrientations
 
     Settings {
@@ -25,6 +31,10 @@ ApplicationWindow {
         liigaStore: liigaStore
         shlStore: shlStore
         metalStore: metalStore
+        // load the leagues of the favorite teams when they are needed
+        onFavoritesChanged: window.ensureActiveLoaded()
+        onFavoritesVisibleChanged: window.ensureActiveLoaded()
+        onCoverFavoritesChanged: window.ensureActiveLoaded()
     }
 
     Store {
@@ -52,9 +62,33 @@ ApplicationWindow {
     }
 
     property bool started: false
+    // the cover is visible on the home screen (live scores keep updating)
+    property bool coverActive: false
 
+    // The stores that are shown and therefore loaded and polled: the app's
+    // league, the cover's league, and the favorite teams' leagues while the
+    // favorites page or the favorites cover is shown.
     function activeStores() {
-        return store === coverStore ? [store] : [store, coverStore]
+        var list = [store]
+        if (coverStore && list.indexOf(coverStore) === -1) {
+            list.push(coverStore)
+        }
+        if (settings.coverFavorites || settings.favoritesVisible) {
+            var fav = settings.favoriteStores()
+            for (var i = 0; i < fav.length; i++) {
+                if (list.indexOf(fav[i]) === -1) {
+                    list.push(fav[i])
+                }
+            }
+        }
+        return list
+    }
+
+    function ensureActiveLoaded() {
+        var list = activeStores()
+        for (var i = 0; i < list.length; i++) {
+            ensureLoaded(list[i])
+        }
     }
 
     // First look at a league in this session: show the cache, then fetch.
@@ -71,12 +105,13 @@ ApplicationWindow {
     onStoreChanged: ensureLoaded(store)
     onCoverStoreChanged: ensureLoaded(coverStore)
 
+
     // Live polling: re-evaluates match states every tick and only touches
     // the network while matches are running today.
     Timer {
         interval: Math.max(15, window.settings.liveInterval) * 1000
         repeat: true
-        running: window.applicationActive
+        running: window.applicationActive || window.coverActive
         onTriggered: window.tickAll()
     }
 
@@ -96,9 +131,6 @@ ApplicationWindow {
     Component.onCompleted: {
         settings.init()
         started = true
-        var list = activeStores()
-        for (var i = 0; i < list.length; i++) {
-            ensureLoaded(list[i])
-        }
+        ensureActiveLoaded()
     }
 }

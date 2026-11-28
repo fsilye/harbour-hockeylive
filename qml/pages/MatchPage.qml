@@ -87,6 +87,13 @@ Page {
                         text: page.match ? page.match.home : ""
                         font.pixelSize: Theme.fontSizeSmall
                     }
+                    FavoriteButton {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        store: page.store
+                        teamId: page.match ? page.match.homeId : undefined
+                        name: page.match ? page.match.home : ""
+                        abbr: page.match ? page.match.homeAbbr : ""
+                    }
                 }
                 Column {
                     width: parent.width * 0.34
@@ -128,6 +135,13 @@ Page {
                         wrapMode: Text.Wrap
                         text: page.match ? page.match.away : ""
                         font.pixelSize: Theme.fontSizeSmall
+                    }
+                    FavoriteButton {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        store: page.store
+                        teamId: page.match ? page.match.awayId : undefined
+                        name: page.match ? page.match.away : ""
+                        abbr: page.match ? page.match.awayAbbr : ""
                     }
                 }
             }

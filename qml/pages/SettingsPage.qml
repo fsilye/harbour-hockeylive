@@ -10,7 +10,7 @@ Page {
 
     readonly property var languages: ["auto", "nb", "en", "fi", "sv", "da"]
     readonly property var leagues: ["ehl", "liiga", "shl", "metal"]
-    readonly property var coverLeagues: ["app", "ehl", "liiga", "shl", "metal"]
+    readonly property var coverLeagues: ["app", "ehl", "liiga", "shl", "metal", "favorites"]
 
     SilicaFlickable {
         anchors.fill: parent
@@ -47,6 +47,7 @@ Page {
                     MenuItem { text: page.settings.tr("leagueLiiga") }
                     MenuItem { text: page.settings.tr("leagueShl") }
                     MenuItem { text: page.settings.tr("leagueMetal") }
+                    MenuItem { text: page.settings.tr("coverFavorites") }
                 }
                 onCurrentIndexChanged: {
                     var v = page.coverLeagues[currentIndex]

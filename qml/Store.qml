@@ -51,6 +51,9 @@ QtObject {
     property var matches: []
     property var days: []
     property var liveScores: ({})             // matchId -> { home, away }
+    // EHL: PubNub live events per match: matchId -> { events, end }
+    property var liveFeeds: ({})
+    readonly property string liveUuid: "hockeylive-" + Math.floor(Math.random() * 1e9)
     property var players: []
     property var goalies: []
 
@@ -86,6 +89,11 @@ QtObject {
 
     function dayLabel(key) {
         return I18n.dayLabel(lang, key, now)
+    }
+
+    // "Today", "Tomorrow", "Sun 29.11."
+    function shortDay(key) {
+        return I18n.shortDay(lang, key, now)
     }
 
     // Round / series label of a match row.
@@ -190,6 +198,48 @@ QtObject {
         xhr.open("GET", url, true)
         xhr.setRequestHeader("Accept", "application/json")
         xhr.send()
+    }
+
+    // GET returning the raw response text: cb(error, text)
+    function getText(url, cb) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) {
+                return
+            }
+            if (xhr.status !== 200) {
+                cb(xhr.status === 0 ? tr("networkError") : tr("httpError", xhr.status), "")
+                return
+            }
+            cb(null, xhr.responseText)
+        }
+        xhr.open("GET", url, true)
+        xhr.send()
+    }
+
+    // EHL live events of one match from PubNub; reads only what is new since
+    // the last poll (pages of 100). cb(score or null)
+    function fetchLiveFeed(matchId, cb) {
+        var feed = liveFeeds[matchId] || { events: {}, end: "" }
+        var pages = 0
+        function page() {
+            getText(Api.liveHistoryUrl(matchId, feed.end, liveUuid), function (err, text) {
+                var h = err ? { entries: [], end: "" } : Api.parseLiveHistory(text)
+                Api.mergeLiveEvents(feed.events, h.entries)
+                if (h.end) {
+                    feed.end = h.end
+                }
+                pages++
+                if (!err && h.entries.length >= Api.PUBNUB_PAGE && h.end && pages < 20) {
+                    page()
+                    return
+                }
+                liveFeeds[matchId] = feed
+                // no events at all: the feed is not (yet) available
+                cb(Api.countKeys(feed.events) > 0 ? Api.scoreFromLiveEvents(feed.events) : null)
+            })
+        }
+        page()
     }
 
     // Run several GETs in parallel; cb(firstError, results[]) when all done.
@@ -799,15 +849,38 @@ QtObject {
         }
         getAll(ids.map(function (id) { return Api.goalsUrl(id) }), function (err, r) {
             var scores = {}
+            var missing = []
             for (var i = 0; i < ids.length; i++) {
-                if (r[i]) {
+                // live.hockey.no fills the goal list only after the match;
+                // while it is empty the score comes from the live events
+                // (PubNub, like on its site) - never an invented 0-0
+                if (r[i] && r[i].length > 0) {
                     scores[ids[i]] = Api.scoreFromGoals(r[i])
+                } else {
+                    missing.push(ids[i])
                 }
             }
-            liveScores = scores
-            if (done) {
-                done()
+            if (missing.length === 0) {
+                liveScores = scores
+                if (done) {
+                    done()
+                }
+                return
             }
+            var left = missing.length
+            missing.forEach(function (id) {
+                fetchLiveFeed(id, function (score) {
+                    if (score) {
+                        scores[id] = score
+                    }
+                    if (--left === 0) {
+                        liveScores = scores
+                        if (done) {
+                            done()
+                        }
+                    }
+                })
+            })
         })
     }
 
@@ -824,7 +897,9 @@ QtObject {
             if (m.homeGoals !== null && m.homeGoals !== undefined) {
                 return m.homeGoals + " – " + m.awayGoals
             }
-            return "0 – 0"
+            // running, but no score from the data source (yet): never show
+            // an invented 0-0
+            return "- – -"
         }
         return m.time
     }
@@ -906,10 +981,45 @@ QtObject {
         }
         getAll([Api.goalsUrl(matchId), Api.penaltiesUrl(matchId)], function (err, r) {
             var goals = Api.normalizeGoals(r[0] || [])
-            cb(err, {
+            var detail = {
                 goals: goals,
                 penalties: Api.normalizePenalties(r[1] || []),
                 periods: Api.periodScores(goals)
+            }
+            var m = findMatch(matchId)
+            // live.hockey.no fills goals and penalties only after the match;
+            // until then they come from the live events (PubNub)
+            if (goals.length > 0 || detail.penalties.length > 0 || !m || m.state === "scheduled") {
+                cb(err, detail)
+                return
+            }
+            fetchLiveFeed(matchId, function (score) {
+                var feed = liveFeeds[matchId]
+                if (!feed || Api.countKeys(feed.events) === 0) {
+                    cb(err, detail)
+                    return
+                }
+                if (score && m.state === "live") {
+                    var s = {}
+                    for (var k in liveScores) {
+                        if (liveScores.hasOwnProperty(k)) {
+                            s[k] = liveScores[k]
+                        }
+                    }
+                    s[matchId] = score
+                    liveScores = s
+                }
+                // names: the live MatchData, else the match's team members
+                if (feed.roster) {
+                    cb(null, Api.liveDetail(feed.events, m, liigaLabel, feed.roster))
+                    return
+                }
+                getJson(Api.teamMembersUrl(matchId), function (err2, members) {
+                    if (members && members.length) {
+                        feed.roster = Api.rosterMap(members)
+                    }
+                    cb(null, Api.liveDetail(feed.events, m, liigaLabel, feed.roster || {}))
+                })
             })
         })
     }

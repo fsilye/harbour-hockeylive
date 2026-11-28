@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
 Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
-Version: 1.3.0
+Version: 1.4.5
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -47,6 +47,36 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.5
+- EHL live match page: show the names of scorers, assists and penalised
+  players - the live roster event (MatchData) has no ClientId and was
+  dropped; the match's team members (ta/MatchTeamMembers) are used when a
+  player is still missing
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.4
+- EHL match page: goals (time, scorer, assists, power play / short-handed,
+  penalty shots), penalties and period scores from the live events while
+  live.hockey.no has not filled in goals and penalties yet (during and
+  shortly after the match)
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.3
+- New app icon in Sailfish OS style: a goalie mask on a round tile with a
+  soft gradient
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.2
+- Fix EHL live scores shown as 0-0: live.hockey.no fills the goal list
+  only after the match; live scores now come from the same real-time
+  event feed (PubNub) its site uses
+- A running match without a known score shows "- – -" instead of 0-0
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.1
+- Fix wrong SHL live scores (e.g. Malmö-Djurgården shown as 1-0 instead of
+  1-2): the current score is now taken from the play-by-play event latest
+  in game time, not the one with the highest id - events recorded late
+  (here a shot) can have higher ids and carry an older score
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.0
+- Favorite teams: star under each team on the match page
+- New Favorites page (scoreboard pull-down menu): the favorite teams of
+  all leagues with their running and next matches
+- League on cover: new option "My favorite teams"
+- Cover: a puck flying towards the viewer as translucent background
+- Live scores also keep updating while the cover is visible
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.3.0
 - Metal Ligaen (Denmark): scoreboard, standings, schedule, game details and
   player/goalie statistics from metalligaen.dk, with team logos

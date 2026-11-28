@@ -77,6 +77,13 @@ var STRINGS = {
         langFi: "Suomi",
         langSv: "Svenska",
         langDa: "Dansk",
+        favorites: "Favoritter",
+        favoriteTeams: "Favorittlag",
+        noFavorites: "Ingen favorittlag ennå",
+        noFavoritesHint: "Trykk på stjernen ved et lag på kampsiden",
+        noUpcoming: "Ingen kommende kamper",
+        coverFavorites: "Favorittlagene mine",
+        weekdaysShort: ["søn", "man", "tir", "ons", "tor", "fre", "lør"],
         leagueMetal: "Metal Ligaen (Danmark)",
         dataSourceMetal: "Data fra metalligaen.dk (Danmarks Ishockey Union). Appen er uoffisiell og ikke tilknyttet Metal Ligaen.",
         leagueShl: "SHL (Sverige)",
@@ -182,6 +189,13 @@ var STRINGS = {
         langFi: "Suomi",
         langSv: "Svenska",
         langDa: "Dansk",
+        favorites: "Favorites",
+        favoriteTeams: "Favorite teams",
+        noFavorites: "No favorite teams yet",
+        noFavoritesHint: "Tap the star next to a team on a match page",
+        noUpcoming: "No upcoming matches",
+        coverFavorites: "My favorite teams",
+        weekdaysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
         leagueMetal: "Metal Ligaen (Denmark)",
         dataSourceMetal: "Data from metalligaen.dk (Danish Ice Hockey Union). This app is unofficial and not affiliated with Metal Ligaen.",
         leagueShl: "SHL (Sweden)",
@@ -287,6 +301,13 @@ var STRINGS = {
         langFi: "Suomi",
         langSv: "Svenska",
         langDa: "Dansk",
+        favorites: "Suosikit",
+        favoriteTeams: "Suosikkijoukkueet",
+        noFavorites: "Ei vielä suosikkijoukkueita",
+        noFavoritesHint: "Napauta joukkueen tähteä ottelusivulla",
+        noUpcoming: "Ei tulevia otteluita",
+        coverFavorites: "Suosikkijoukkueeni",
+        weekdaysShort: ["su", "ma", "ti", "ke", "to", "pe", "la"],
         leagueMetal: "Metal Ligaen (Tanska)",
         dataSourceMetal: "Tiedot: metalligaen.dk (Tanskan jääkiekkoliitto). Sovellus on epävirallinen, eikä se liity Metal Ligaeniin.",
         leagueShl: "SHL (Ruotsi)",
@@ -392,6 +413,13 @@ var STRINGS = {
         langFi: "Suomi",
         langSv: "Svenska",
         langDa: "Dansk",
+        favorites: "Favoriter",
+        favoriteTeams: "Favoritlag",
+        noFavorites: "Inga favoritlag ännu",
+        noFavoritesHint: "Tryck på stjärnan vid ett lag på matchsidan",
+        noUpcoming: "Inga kommande matcher",
+        coverFavorites: "Mina favoritlag",
+        weekdaysShort: ["sön", "mån", "tis", "ons", "tor", "fre", "lör"],
         leagueMetal: "Metal Ligaen (Danmark)",
         dataSourceMetal: "Data från metalligaen.dk (Danmarks Ishockey Union). Appen är inofficiell och inte knuten till Metal Ligaen.",
         league: "Liga",
@@ -497,6 +525,13 @@ var STRINGS = {
         langFi: "Suomi",
         langSv: "Svenska",
         langDa: "Dansk",
+        favorites: "Favoritter",
+        favoriteTeams: "Favorithold",
+        noFavorites: "Ingen favorithold endnu",
+        noFavoritesHint: "Tryk på stjernen ved et hold på kampsiden",
+        noUpcoming: "Ingen kommende kampe",
+        coverFavorites: "Mine favorithold",
+        weekdaysShort: ["søn", "man", "tir", "ons", "tor", "fre", "lør"],
         league: "Liga",
         leagueEhl: "EHL (Norge)",
         leagueLiiga: "Liiga (Finland)",
@@ -594,6 +629,24 @@ function dayLabel(lang, key, now) {
     }
     var wd = t(lang, "weekdays")[d.getDay()];
     return wd.charAt(0).toUpperCase() + wd.substring(1) + " " + date;
+}
+
+// Compact day for match rows: "Today", "Tomorrow" or "Sun 29.11.".
+function shortDay(lang, key, now) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+    if (!m) {
+        return "";
+    }
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var diff = Math.round((d.getTime() - today.getTime()) / 86400000);
+    if (diff === 0) {
+        return t(lang, "today");
+    }
+    if (diff === 1) {
+        return t(lang, "tomorrow");
+    }
+    return t(lang, "weekdaysShort")[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + ".";
 }
 
 function longDate(lang, d) {

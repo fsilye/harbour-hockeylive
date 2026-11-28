@@ -9,6 +9,9 @@ ListItem {
     property var store
     property var match
     property bool showRound: false
+    // text under the start time of a coming match (default: the round when
+    // showRound is set), e.g. the day on the favorites page
+    property string subtitle: ""
 
     readonly property bool live: match.state === "live"
     readonly property bool finished: match.state === "finished"
@@ -74,7 +77,8 @@ ListItem {
                 truncationMode: TruncationMode.Fade
                 text: item.live ? item.store.tr("live")
                                 : item.finished ? item.store.finalText(item.match)
-                                                : (item.showRound ? item.store.roundText(item.match) : "")
+                                                : (item.subtitle !== "" ? item.subtitle
+                                                   : (item.showRound ? item.store.roundText(item.match) : ""))
             }
         }
 

@@ -390,6 +390,32 @@ function gameUpdate(info) {
     };
 }
 
+// Whether event a happened after event b in game time (period, then the
+// "mm:ss" clock within the period). eventId only breaks ties: it is given
+// when an event is recorded or corrected, so a shot entered late can have a
+// higher id than later goals (Malmö-Djurgården 28.11.2026: shot at 2nd
+// period 08:33 with id 110 and score 1-0, goals at 18:25 and 18:58 with ids
+// 101 and 104).
+function laterInGame(a, b) {
+    var pa = a.period || 0;
+    var pb = b.period || 0;
+    if (pa !== pb) {
+        return pa > pb;
+    }
+    var ta = clockSeconds(a.time);
+    var tb = clockSeconds(b.time);
+    if (ta !== tb) {
+        return ta > tb;
+    }
+    return (a.eventId || 0) > (b.eventId || 0);
+}
+
+// "18:58" -> 1138
+function clockSeconds(t) {
+    var p = String(t || "").split(":");
+    return p.length === 2 ? (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0) : 0;
+}
+
 // play-by-play (+ optional game-info) -> state/score update for a match row.
 // While a game is running the schedule and game-info still report
 // "pre-game" without a score; only the play-by-play events are live: each
@@ -419,7 +445,7 @@ function liveUpdate(events, info) {
             a = Math.max(a, e.awayGoals || 0);
         }
         if (e.homeTeam && e.awayTeam && typeof e.homeTeam.score === "number" &&
-                (!latest || (e.eventId || 0) > (latest.eventId || 0))) {
+                (!latest || laterInGame(e, latest))) {
             latest = e;
         }
     }
@@ -428,8 +454,8 @@ function liveUpdate(events, info) {
         return fromInfo || { state: "scheduled", homeGoals: null, awayGoals: null, extra: "", spectators: 0 };
     }
     if (latest) {
-        // the newest event has the official score (a disallowed goal can
-        // lower it again)
+        // the event latest in game time has the current score (a
+        // disallowed goal can lower it again)
         h = latest.homeTeam.score;
         a = latest.awayTeam.score;
     }
@@ -484,8 +510,10 @@ function sortEvents(list) {
         if (a.period !== b.period) {
             return a.period - b.period;
         }
-        if (a.time !== b.time) {
-            return a.time < b.time ? -1 : 1;
+        var ta = clockSeconds(a.time);
+        var tb = clockSeconds(b.time);
+        if (ta !== tb) {
+            return ta - tb;
         }
         return (a.eventId || 0) - (b.eventId || 0);
     });

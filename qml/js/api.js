@@ -590,3 +590,318 @@ function formatPct(f) {
     var n = parseFloat(f);
     return isNaN(n) ? "-" : (n * 100).toFixed(1);
 }
+
+// ---------------------------------------------------------------------------
+// Live events (PubNub)
+// ---------------------------------------------------------------------------
+//
+// live.hockey.no does not fill the goal list while a match is running; its
+// site gets live events from PubNub, channel "match:<matchId>:all", with
+// the subscribe key of the site. The same history is read here through
+// PubNub's REST API (polling instead of a subscription). Not a documented
+// public API: may change without notice.
+
+var PUBNUB_SUB_KEY = "sub-c-c2d2cfc6-f753-11e6-80ea-0619f8945a4f";
+var PUBNUB_PAGE = 100;
+
+// start: timetoken (string) after which to read; "" = from the beginning.
+// Timetokens have 17 digits - more than a JS number holds exactly - so
+// they are requested and handled as strings.
+function liveHistoryUrl(matchId, start, uuid) {
+    return "https://ps.pndsn.com/v2/history/sub-key/" + PUBNUB_SUB_KEY +
+           "/channel/" + encodeURIComponent("match:" + matchId + ":all") +
+           "?count=" + PUBNUB_PAGE + "&reverse=true&include_token=true&string_message_token=true" +
+           "&uuid=" + encodeURIComponent(uuid) + (start ? "&start=" + start : "");
+}
+
+// REST history response text -> { entries: [message, ...], end: "timetoken" }
+// The response is [[{ message, timetoken }, ...], start, end]; the end
+// timetoken is read from the text so that no digits are lost.
+function parseLiveHistory(text) {
+    var out = { entries: [], end: "" };
+    var data = null;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        return out;
+    }
+    var list = (data && data[0]) || [];
+    for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        var msg = el && el.message !== undefined ? el.message : el;
+        if (msg && typeof msg === "object") {
+            if (el.timetoken !== undefined) {
+                msg.TimeToken = String(el.timetoken);
+            }
+            out.entries.push(msg);
+        }
+    }
+    var m = /,\s*"?(\d{10,})"?\s*\]\s*$/.exec(String(text || ""));
+    out.end = m ? m[1] : "";
+    return out;
+}
+
+// Merges new entries into events (an object ClientId -> event), like the
+// site: an event sent again with the same ClientId replaces the earlier
+// one, a "Delete" event removes the event it names. Events without a
+// ClientId (the MatchData with the rosters) are kept too - the newest per
+// event type, as the site does.
+function mergeLiveEvents(events, entries) {
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (e.MatchEventType === "Delete") {
+            if (e.DeletedEventClientId !== undefined) {
+                delete events[e.DeletedEventClientId];
+            }
+        } else if (e.ClientId !== undefined && e.ClientId !== null && e.ClientId !== "") {
+            events[e.ClientId] = e;
+        } else if (e.MatchEventType) {
+            events["__" + e.MatchEventType] = e;
+        }
+    }
+    return events;
+}
+
+// Goals (and scored penalty shots) per team, as on live.hockey.no.
+function scoreFromLiveEvents(events) {
+    var h = 0;
+    var a = 0;
+    for (var id in events) {
+        if (!events.hasOwnProperty(id)) {
+            continue;
+        }
+        var e = events[id];
+        var goal = e.MatchEventType === "Goal" ||
+                   (e.MatchEventType === "PenaltyShot" && e.ResultText === "Goal");
+        if (goal && e.Team === "H") {
+            h++;
+        } else if (goal && e.Team === "A") {
+            a++;
+        }
+    }
+    return { home: h, away: a };
+}
+
+function countKeys(o) {
+    var n = 0;
+    for (var k in o) {
+        if (o.hasOwnProperty(k)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+// --- match detail from the live events (as on live.hockey.no) ------------
+//
+// Goal:      Player, FirstAssist, SecondAssist (player ids), Team "H"/"A",
+//            GoalType, TotalMatchTime "mm:ss", PeriodName
+// Penalty:   Player, InfractionName, Minutes, Team, TotalMatchTime, PeriodName
+// MatchData: HomePlayers / AwayPlayers / HomeGoalies / AwayGoalies
+//            [{ Id, ShirtNo, FirstName, LastName }]
+
+var GOALTYPE_PP = [200142, 200143];
+var GOALTYPE_SH = [200144, 200145];
+var GOALTYPE_PENALTY_SHOT = 200150;
+
+// "1. periode" -> 1 ... "Overtime" -> 4, "Shootout" -> 5
+function livePeriodNo(name) {
+    var s = String(name || "");
+    var m = /^(\d+)\./.exec(s);
+    if (m) {
+        return parseInt(m[1], 10);
+    }
+    if (/overtime|ekstra/i.test(s)) {
+        return 4;
+    }
+    return /shootout/i.test(s) ? 5 : 0;
+}
+
+// "23:45" -> 1425
+function clockSeconds(t) {
+    var p = String(t || "").split(":");
+    return p.length === 2 ? (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0) : 0;
+}
+
+function liveMatchData(events) {
+    var best = null;
+    for (var id in events) {
+        if (events.hasOwnProperty(id) && events[id].MatchEventType === "MatchData" &&
+                (!best || String(events[id].TimeToken || "") > String(best.TimeToken || ""))) {
+            best = events[id];
+        }
+    }
+    return best || {};
+}
+
+// roster: { personId: { name, shirtNo } } from the match's team members
+// (ta/MatchTeamMembers), used when the live MatchData lacks a player.
+function livePlayer(md, team, playerId, roster) {
+    if (playerId === undefined || playerId === null || playerId === "") {
+        return null;
+    }
+    var lists = team === "H" ? [md.HomePlayers, md.HomeGoalies] : [md.AwayPlayers, md.AwayGoalies];
+    for (var l = 0; l < 2; l++) {
+        var list = lists[l] || [];
+        for (var i = 0; i < list.length; i++) {
+            if (String(list[i].Id) === String(playerId)) {
+                return {
+                    name: fullName(list[i].FirstName, list[i].LastName),
+                    shirtNo: list[i].ShirtNo !== undefined && list[i].ShirtNo !== null ? String(list[i].ShirtNo) : ""
+                };
+            }
+        }
+    }
+    return (roster && roster[String(playerId)]) || null;
+}
+
+function teamMembersUrl(matchId) {
+    return API_BASE + "ta/MatchTeamMembers/" + matchId;
+}
+
+// ta/MatchTeamMembers -> { personId: { name, shirtNo } }
+function rosterMap(members) {
+    var out = {};
+    for (var i = 0; i < (members || []).length; i++) {
+        var p = members[i];
+        if (p && p.personId !== undefined && p.personId !== null) {
+            out[String(p.personId)] = {
+                name: fullName(p.firstName, p.lastName),
+                shirtNo: p.number !== undefined && p.number !== null ? String(p.number) : ""
+            };
+        }
+    }
+    return out;
+}
+
+function liveSorted(events, accept) {
+    var out = [];
+    for (var id in events) {
+        if (events.hasOwnProperty(id) && accept(events[id])) {
+            out.push(events[id]);
+        }
+    }
+    out.sort(function (a, b) {
+        var ta = clockSeconds(a.TotalMatchTime);
+        var tb = clockSeconds(b.TotalMatchTime);
+        if (ta !== tb) {
+            return ta - tb;
+        }
+        return String(a.TimeToken || "") < String(b.TimeToken || "") ? -1 : 1;
+    });
+    return out;
+}
+
+function livePeriodName(no, label) {
+    if (no >= 1 && no <= 3) {
+        return label("periodN", no);
+    }
+    if (no === 4) {
+        return label("overtime");
+    }
+    return no === 5 ? label("shootout") : "";
+}
+
+// time within the period from the total match time
+function livePeriodClock(total, no) {
+    if (no < 1 || no >= 5) {
+        return "";
+    }
+    var s = Math.max(0, clockSeconds(total) - (no - 1) * 1200);
+    return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60);
+}
+
+// live events -> { goals, penalties, periods } in the shapes of
+// normalizeGoals / normalizePenalties / periodScores.
+// match: { homeId, awayId, homeAbbr, awayAbbr }; label(key, n) translates.
+function liveDetail(events, match, label, roster) {
+    var md = liveMatchData(events);
+    var goals = [];
+    var h = 0;
+    var a = 0;
+    var gl = liveSorted(events, function (e) {
+        return e.MatchEventType === "Goal" ||
+               (e.MatchEventType === "PenaltyShot" && e.ResultText === "Goal");
+    });
+    for (var i = 0; i < gl.length; i++) {
+        var e = gl[i];
+        var home = e.Team === "H";
+        if (home) {
+            h++;
+        } else {
+            a++;
+        }
+        var no = livePeriodNo(e.PeriodName);
+        var scorer = livePlayer(md, e.Team, e.Player, roster);
+        var assists = [];
+        var a1 = livePlayer(md, e.Team, e.FirstAssist, roster);
+        var a2 = livePlayer(md, e.Team, e.SecondAssist, roster);
+        if (a1) {
+            assists.push(a1.name);
+        }
+        if (a2) {
+            assists.push(a2.name);
+        }
+        var gt = parseInt(e.GoalType, 10);
+        goals.push({
+            period: livePeriodName(no, label) || String(e.PeriodName || ""),
+            periodNo: no,
+            time: livePeriodClock(e.TotalMatchTime, no),
+            home: home,
+            teamId: home ? match.homeId : match.awayId,
+            team: home ? match.homeAbbr : match.awayAbbr,
+            scorer: scorer ? scorer.name : "",
+            shirtNo: scorer ? scorer.shirtNo : "",
+            assists: assists,
+            type: GOALTYPE_PP.indexOf(gt) !== -1 ? label("ppGoal") : (GOALTYPE_SH.indexOf(gt) !== -1 ? label("shGoal") : ""),
+            emptyNet: false,
+            penaltyShot: e.MatchEventType === "PenaltyShot" || gt === GOALTYPE_PENALTY_SHOT,
+            gwg: false,
+            score: h + "-" + a
+        });
+    }
+
+    var penalties = [];
+    var pl = liveSorted(events, function (e) { return e.MatchEventType === "Penalty"; });
+    for (var j = 0; j < pl.length; j++) {
+        var p = pl[j];
+        var pno = livePeriodNo(p.PeriodName);
+        var who = livePlayer(md, p.Team, p.Player, roster);
+        penalties.push({
+            period: livePeriodName(pno, label) || String(p.PeriodName || ""),
+            time: livePeriodClock(p.TotalMatchTime, pno),
+            teamId: p.Team === "H" ? match.homeId : match.awayId,
+            team: p.Team === "H" ? match.homeAbbr : match.awayAbbr,
+            player: who ? who.name : "",
+            shirtNo: who ? who.shirtNo : "",
+            severity: p.Minutes !== undefined && p.Minutes !== null ? label("minutes", p.Minutes) : "",
+            infraction: p.InfractionName || ""
+        });
+    }
+
+    // goals per period; played regulation periods are listed even without
+    // goals
+    var maxNo = 0;
+    for (var k = 0; k < goals.length; k++) {
+        maxNo = Math.max(maxNo, goals[k].periodNo);
+    }
+    for (var q = 0; q < penalties.length; q++) {
+        maxNo = Math.max(maxNo, livePeriodNo(pl[q].PeriodName));
+    }
+    var periods = [];
+    for (var n = 1; n <= maxNo; n++) {
+        var ph = 0;
+        var pa = 0;
+        for (var g = 0; g < goals.length; g++) {
+            if (goals[g].periodNo === n) {
+                if (goals[g].home) {
+                    ph++;
+                } else {
+                    pa++;
+                }
+            }
+        }
+        periods.push({ period: livePeriodName(n, label), home: ph, away: pa });
+    }
+    return { goals: goals, penalties: penalties, periods: periods };
+}

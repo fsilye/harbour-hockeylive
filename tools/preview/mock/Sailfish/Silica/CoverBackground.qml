@@ -5,4 +5,5 @@ Rectangle {
     radius: Theme.px(12)
     color: "#1c3a52"
     clip: true
+    property int status: 0
 }

@@ -44,6 +44,10 @@ I'll add language support as I add more national leagues. Current version comes 
 |---|---|---|
 | ![Metal Ligaen statistics](screenshots/23-metal-statistik.png) | ![Settings in Danish](screenshots/24-metal-indstillinger.png) | ![Metal Ligaen cover](screenshots/25-metal-cover.png) |
 
+| Favorittlag | Cover: favoritter | Cover: liga |
+|---|---|---|
+| ![Favorite teams](screenshots/26-favoritter.png) | ![Favorites cover](screenshots/27-cover-favoritter.png) | ![League cover](screenshots/7-cover.png) |
+
 > The screenshots are rendered on a desktop with a Silica look-alike (see
 > [Preview](#desktop-preview-and-screenshots)) using live data; on the phone
 > the app uses the real Silica components and your ambience.
@@ -68,13 +72,20 @@ Liiga, SHL or Metal Ligaen).
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
   goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
+- **Favorite teams** – tap the star under a team on a match page; the
+  **Favoritter / Favorites** page (pull-down menu of the scoreboard) shows
+  every favorite team, of any league, with its running and next matches
 - **Team logos** for all teams (fetched from the data source, cached)
 - **Norsk bokmål, English, Suomi (Finnish), Svenska (Swedish) and Dansk
   (Danish)** –
   follows the system language, or choose in Settings
 - **Live updates** while the app is open and matches are being played
-  (every 30 s by default); pull down to refresh manually; the cover shows
-  today's matches or the top of the table of the chosen league
+  (every 30 s by default, also while the cover is visible); pull down to
+  refresh manually
+- **Cover** with a puck flying towards you as translucent background:
+  today's matches or the top of the table of the chosen league, or - with
+  **Settings > League on cover > My favorite teams** - the running and next
+  matches of your favorite teams across all leagues
 
 ## Data sources
 
@@ -96,6 +107,18 @@ the same endpoints instead of scraping HTML:
 | Goals / penalties | `icehockey/Match/Goals/<matchId>`, `icehockey/Match/Penalties/<matchId>` |
 | Player / goalie stats | `icehockey/TournamentPlayers/<id>`, `icehockey/tournamentGoalieLeaders/<id>` |
 | Logos | `org/Organisation?orgIds=…` (team logo, club logo as fallback) |
+
+**Live scores:** the goal list is only filled after the match. While a
+match is running, live.hockey.no gets its events from PubNub (channel
+`match:<matchId>:all`, with the subscribe key of the site); Hockey Live
+reads the same events through PubNub's REST history API
+(`https://ps.pndsn.com/v2/history/sub-key/…/channel/match:<matchId>:all`),
+polling only what is new, and counts the goals like the site. The match
+page builds goals (scorer, assists, power play / short-handed), penalties
+and period scores from the same events until the API has them; player
+names come from the live roster event, else from `ta/MatchTeamMembers/<matchId>`. This is not a
+documented public API and may change; without events the app shows
+`- – -` instead of a score.
 
 The season and the EHL tournament are detected automatically (the main
 "EHL" series; other EHL tournaments in the season can be chosen in
@@ -176,7 +199,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.3.0-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.4.5-1.aarch64.rpm
 ```
 
 ## Build
@@ -203,7 +226,8 @@ QmlLive bench shipped with the Sailfish SDK (Qt 5.15, offscreen):
 ```sh
 python3 tools/preview/shoot.py screenshots          # all views
 python3 tools/preview/shoot.py /tmp/x --only 2-     # one view
-python3 tools/preview/render-icons.py               # app icons from IconArt.qml
+python3 tools/preview/render-icons.py               # app icon (goalie mask, Pillow)
+python3 tools/preview/render-puck.py                # cover background (Pillow)
 ```
 
 The app itself sticks to Qt 5.6 / ES5 (no `let`/`const`, arrow functions,
@@ -217,17 +241,20 @@ harbour-hockeylive/
 ├── icons/<size>/harbour-hockeylive.png
 ├── qml/
 │   ├── harbour-hockeylive.qml     # ApplicationWindow + live timer
-│   ├── Settings.qml               # shared settings + LocalStorage
+│   ├── Settings.qml               # shared settings, favorite teams, LocalStorage
 │   ├── Store.qml                  # one per league: cache, network, live
 │   ├── js/api.js                  # EHL endpoints + parsing (pure functions)
 │   ├── js/liiga.js                # Liiga endpoints + parsing (same shapes)
 │   ├── js/shl.js                  # SHL endpoints + parsing (same shapes)
 │   ├── js/metal.js                # Metal Ligaen endpoints + parsing (same shapes)
+│   ├── js/favorites.js            # running / next matches of favorite teams
 │   ├── js/i18n.js                 # Norwegian Bokmål / English / Finnish / Swedish / Danish
-│   ├── components/                # TeamLogo, MatchItem, StandingItem, StatItem
+│   ├── components/                # TeamLogo, MatchItem, StandingItem, StatItem,
+│   │                              # FavoriteButton
 │   ├── cover/CoverPage.qml
+│   ├── images/cover-puck.png      # cover background (tools/preview/render-puck.py)
 │   └── pages/                     # Scoreboard, Standings, Schedule, Match,
-│                                  # Stats, Settings
+│                                  # Stats, Favorites, Settings
 ├── rpm/                           # .spec + pure-Python RPM builder
 ├── screenshots/
 └── tools/preview/                 # desktop preview + screenshot tooling
