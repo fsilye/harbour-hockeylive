@@ -4,10 +4,11 @@ A Sailfish OS Hockey app currently showing information for **EHL** (the Norwegia
 (Silica) app, launched with `sailfish-qml`, built for the Jolla Phone
 (Sailfish OS 5.x, aarch64).
 
-The app is coded with **Claude Code**. It is written as Pure QML (Silica) app, launched with `sailfish-qml`,
-built for the Jolla Phone (Sailfish OS 5.x, aarch64).
+The app is coded with **Claude Code**. 
 
-Comes with Norwegian bokmål, Finish and English language support.
+Focus is getting the native feeling when it comes to presenting the data. To achieve that, I have been using the following skill set: ilpianista/sailfishos-skills. The app has been written as a Pure QML (Silica) app, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new Jolla Phone 2026 (Sailfish OS 5.x, aarch64).
+
+I'll add language support as I add more national leagues. Current version comes with Norwegian bokmål, Finish and English language support.
 
 ## Some Screenshots
 
