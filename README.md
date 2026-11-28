@@ -1,8 +1,6 @@
 # Hockey Live
 
-Sailfish OS app for **EHL**, the top Norwegian ice hockey league
-<<<<<<< HEAD
-(Elitehockeyligaen), and **Liiga**, the top Finnish league. Pure QML
+A Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen) and **Liiga** (the top Finnish league). Pure QML
 (Silica) app, launched with `sailfish-qml`, built for the Jolla Phone
 (Sailfish OS 5.x, aarch64).
 =======
