@@ -2,13 +2,13 @@
 
 **The app is a tribute to my two hockey playing and loving boys!** I hope they will play this wonderful sport for many years.
 
-This is a Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen), **Liiga** (the top Finnish league) and **SHL** (Svenska Hockeyligan, the top Swedish league). We cheer for **Vålerenga** and **Färjestad**!
+This is a Sailfish OS Hockey app currently showing information for **EHL** (the Norwegian Elitehockeyligaen), **Liiga** (the top Finnish league), **SHL** (Svenska Hockeyligan, the top Swedish league) and **Metal Ligaen** (the top Danish league). 
 
 The app is coded with **Claude Code**. 
 
 Focus is getting the native feeling when it comes to presenting the data. To achieve that, I have been using the following skill set: ilpianista/sailfishos-skills. The app has been written as a Pure QML (Silica) app, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new Jolla Phone 2026 (Sailfish OS 5.x, aarch64).
 
-I'll add language support as I add more national leagues. Current version comes with Norwegian bokmål, Finnish, Swedish and English language support.
+I'll add language support as I add more national leagues. Current version comes with Norwegian bokmål, Finnish, Swedish, Danish and English language support.
 
 ## Some Screenshots
 
@@ -36,17 +36,25 @@ I'll add language support as I add more national leagues. Current version comes 
 |---|---|---|
 | ![SHL statistics](screenshots/17-shl-statistik.png) | ![Settings in Swedish](screenshots/18-shl-installningar.png) | ![SHL cover](screenshots/19-shl-cover.png) |
 
+| Metal Ligaen: Resultattavle | Stilling | Kamp |
+|---|---|---|
+| ![Metal Ligaen scoreboard](screenshots/20-metal-resultattavle.png) | ![Metal Ligaen standings](screenshots/21-metal-stilling.png) | ![Metal Ligaen game](screenshots/22-metal-kamp.png) |
+
+| Statistik | Indstillinger | Cover |
+|---|---|---|
+| ![Metal Ligaen statistics](screenshots/23-metal-statistik.png) | ![Settings in Danish](screenshots/24-metal-indstillinger.png) | ![Metal Ligaen cover](screenshots/25-metal-cover.png) |
+
 > The screenshots are rendered on a desktop with a Silica look-alike (see
 > [Preview](#desktop-preview-and-screenshots)) using live data; on the phone
 > the app uses the real Silica components and your ambience.
 
 ## Features
 
-Everything below is available for all three leagues. Choose the league
-under **Settings > League** (or with "Show …" for the other two leagues in
-the pull-down menu of the scoreboard), and separately which league the
+Everything below is available for all four leagues. Choose the league
+under **Settings > League** (or with "Show …" for the other leagues in the
+pull-down menu of the scoreboard), and separately which league the
 **cover** shows (**Settings > League on cover**: same as the app, EHL,
-Liiga or SHL).
+Liiga, SHL or Metal Ligaen).
 
 - **Resultattavle / Scoreboard** – the matches of a match day with live
   scores (today by default, arrows step between match days)
@@ -58,10 +66,11 @@ Liiga or SHL).
 - **Kamp / Match** – score, period scores, goals with assists, penalties,
   arena and spectators
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
-  goalies (save percentage) for EHL and SHL; points, goals, assists,
+  goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
 - **Team logos** for all teams (fetched from the data source, cached)
-- **Norsk bokmål, English, Suomi (Finnish) and Svenska (Swedish)** –
+- **Norsk bokmål, English, Suomi (Finnish), Svenska (Swedish) and Dansk
+  (Danish)** –
   follows the system language, or choose in Settings
 - **Live updates** while the app is open and matches are being played
   (every 30 s by default); pull down to refresh manually; the cover shows
@@ -135,7 +144,29 @@ URI (cached offline); the package depends on
 `qt5-qtsvg-plugin-imageformat-svg`. Playoff games whose
 teams are not decided yet are not shown.
 
-This is an unofficial app, not affiliated with NIHF, Liiga or SHL. The backend is not a
+### Metal Ligaen
+
+The widgets on **[metalligaen.dk](https://metalligaen.dk)** (icestats.at)
+read static JSON files from `https://s3.dualstack.eu-west-1.amazonaws.com/den.hokejovyzapis.cz/`;
+the player statistics come from **[statistik.metalligaen.dk](https://statistik.metalligaen.dk)**:
+
+| Data | Endpoint |
+|---|---|
+| Matches (regular season + playoffs, with live scores) | `league-matches/<year>/1.json` |
+| Standings | `table/<year>/1.json` |
+| Match detail (goals, penalties, periods, attendance) | `widget/esports/match/<matchId>.json` |
+| Team logos | `https://den.hokejovyzapis.cz/img/logos/<teamId>.png` |
+| Player / goalie statistics | `statistik.metalligaen.dk/metal-liga-stats-theme/stats/get?goalies=0\|1&endgame=0&…` |
+
+A season is named by its first year (2026/27 = `2026`). The statistics
+site only answers requests with an `Accept` header, and it has no team ids:
+players are matched to teams by name ("Rodovre" = Rødovre Mighty Bulls).
+Start times are Danish local time, the same as in Norway and Sweden.
+During live games the match list (which carries the live scores) and the
+table are polled.
+
+This is an unofficial app, not affiliated with NIHF, Liiga, SHL or Metal
+Ligaen. The backend is not a
 documented public API and may change. Team logos belong to the clubs; they
 are not part of this repository and are loaded at runtime.
 
@@ -145,7 +176,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.2.2-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.3.0-1.aarch64.rpm
 ```
 
 ## Build
@@ -191,7 +222,8 @@ harbour-hockeylive/
 │   ├── js/api.js                  # EHL endpoints + parsing (pure functions)
 │   ├── js/liiga.js                # Liiga endpoints + parsing (same shapes)
 │   ├── js/shl.js                  # SHL endpoints + parsing (same shapes)
-│   ├── js/i18n.js                 # Norwegian Bokmål / English / Finnish / Swedish
+│   ├── js/metal.js                # Metal Ligaen endpoints + parsing (same shapes)
+│   ├── js/i18n.js                 # Norwegian Bokmål / English / Finnish / Swedish / Danish
 │   ├── components/                # TeamLogo, MatchItem, StandingItem, StatItem
 │   ├── cover/CoverPage.qml
 │   └── pages/                     # Scoreboard, Standings, Schedule, Match,
