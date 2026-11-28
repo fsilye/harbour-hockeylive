@@ -431,6 +431,9 @@ function normalizeDetail(data, teams, label) {
         if (!g.ended && gp[q].index > Math.max(1, g.currentPeriod || 0)) {
             continue;
         }
+        if (gp[q].index >= 5) {
+            continue;                     // the shootout has its own section
+        }
         periods.push({
             period: periodName(gp[q].index, label),
             home: gp[q].homeTeamGoals || 0,
@@ -438,17 +441,48 @@ function normalizeDetail(data, teams, label) {
         });
     }
 
+    // shootout: every attempt in shooting order
+    var shootout = [];
+    var ws = (g.winningShotCompetitionEvents || []).slice().sort(function (x, y) {
+        return (x.shotNumber || 0) - (y.shotNumber || 0);
+    });
+    var homeTeamId = (g.homeTeam && g.homeTeam.teamId) || "";
+    for (var w = 0; w < ws.length; w++) {
+        var shot = ws[w];
+        var isHome = String(shot.shootingTeamId) === String(homeTeamId);
+        var shooter = idx[shot.shootingPlayerId] || {};
+        var st = teams[shot.shootingTeamId] || {};
+        shootout.push({
+            round: 0,
+            home: isHome,
+            teamId: shot.shootingTeamId,
+            team: st.abbr || "",
+            player: shooter.name || "",
+            shirtNo: String(shooter.jersey || ""),
+            scored: !!shot.goalScored,
+            winner: !!shot.winningGoal
+        });
+    }
+    Api.shootoutRounds(shootout);
+    if (shootout.length > 0) {
+        // the deciding shot is listed as a goal too: shown in the shootout
+        goals = goals.filter(function (x) { return x.period !== periodName(5, label); });
+    }
+
     var state = stateOf(g);
     return {
         goals: goals,
         penalties: penalties,
         periods: periods,
+        shootout: shootout,
+        phase: state === "live" ? Math.max(g.currentPeriod || 0, shootout.length > 0 ? 5 : 0) : 0,
         update: {
             state: state,
             homeGoals: state !== "scheduled" ? ((g.homeTeam && g.homeTeam.goals) || 0) : null,
             awayGoals: state !== "scheduled" ? ((g.awayTeam && g.awayTeam.goals) || 0) : null,
             extra: g.ended ? extraOf(g.finishedType) : "",
-            spectators: g.spectators || 0
+            spectators: g.spectators || 0,
+            period: state === "live" ? Math.max(g.currentPeriod || 0, shootout.length > 0 ? 5 : 0) : 0
         }
     };
 }

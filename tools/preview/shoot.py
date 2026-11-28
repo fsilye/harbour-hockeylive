@@ -53,6 +53,10 @@ SHOTS = [
     ("25-metal-cover", "da", "metal", "COVER", ""),
     ("26-favoritter", "nb", "ehl", "FAVORITES", ""),
     ("27-cover-favoritter", "nb", "ehl", "COVERFAV", ""),
+    # matches decided in a shootout (tall shots: the shootout is below the goals)
+    ("28-liiga-voittolaukaukset", "fi", "liiga", "MATCH:2701280", "root.height = 4400"),
+    ("29-shl-straffar", "sv", "shl", "MATCH:mcz9uhgh1f", "root.height = 4000"),
+    ("30-metal-straffeslag", "da", "metal", "MATCH:561", "root.height = 4400"),
 ]
 
 HARNESS = r"""
@@ -118,7 +122,17 @@ Item {
                             Object.keys(store.logos).length > 0
                 if (ready || root.waited > 45000) {
                     var page = "%(page)s"
-                    if (page === "MATCH") {
+                    if (page.indexOf("MATCH:") === 0) {
+                        app.item.pageStack.push(matchC, { store: store, matchId: (function () {
+                            var want = page.substring(6)
+                            for (var k = 0; k < store.matches.length; k++) {
+                                if (String(store.matches[k].matchId) === want) {
+                                    return store.matches[k].matchId
+                                }
+                            }
+                            return want
+                        })() })
+                    } else if (page === "MATCH") {
                         var m = null
                         for (var i = store.matches.length - 1; i >= 0; i--) {
                             if (store.matches[i].state === "finished") { m = store.matches[i]; break }
@@ -137,14 +151,14 @@ Item {
                         app.item.pageStack.push(root.pageComponents[page], { store: store })
                     }
                     root.phase = 2
-                    root.waited = 0
+                    root.waited = 0;
+                    %(extra)s;
                 }
                 return
             }
             var settle = ("%(page)s" === "FAVORITES" || "%(page)s" === "COVERFAV") ? 15000 : 4000
             if (root.phase === 2 && root.waited >= settle) {
                 root.phase = 3;
-                %(extra)s;
                 (root.coverItem || app.item).grabToImage(function (result) {
                     result.saveToFile("%(out)s")
                     console.log("SHOT_DONE %(out)s")

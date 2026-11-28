@@ -2,7 +2,8 @@
 """Render a promotional banner (e.g. for forum.sailfishos.org).
 
 Left: the app icon, name, tagline and the logos of the four leagues.
-Right: a skater shooting at a goalie in front of the net.
+Right: a skater in Vålerenga colours shooting at a goalie in Färjestad
+colours in front of the net.
 
 The league logos belong to the leagues and are not part of this
 repository: pass a directory with ehl.png, liiga.png/.webp, shl.png and
@@ -122,96 +123,133 @@ def net(img):
     return img
 
 
+# team colours: the skater plays for Vålerenga, the goalie for Färjestad
+VIF_BLUE = (0, 44, 112, 255)
+VIF_BLUE_LIGHT = (24, 78, 156, 255)
+VIF_RED = (212, 22, 44, 255)
+FBK_GREEN = (0, 112, 62, 255)
+FBK_GREEN_DARK = (0, 78, 44, 255)
+FBK_GOLD = (246, 192, 36, 255)
+WHITE = (246, 249, 252, 255)
+OUTLINE = (214, 232, 250, 255)
+
+
+def with_outline(img, fig, offset):
+    """Composite a figure with a thin light outline and a soft shadow, so
+    that dark team colours stand out against the dark arena."""
+    a = fig.getchannel("A")
+    rim = a.filter(ImageFilter.MaxFilter(7))
+    sh = Image.new("RGBA", fig.size, (4, 20, 40, 255))
+    sh.putalpha(ImageChops.offset(rim.filter(ImageFilter.GaussianBlur(10 * S)), offset[0] * S, offset[1] * S)
+                .point(lambda v: int(v * 0.4)))
+    img = Image.alpha_composite(img, sh)
+    ol = Image.new("RGBA", fig.size, OUTLINE)
+    ol.putalpha(rim.point(lambda v: int(v * 0.85)))
+    img = Image.alpha_composite(img, ol)
+    return Image.alpha_composite(img, fig)
+
+
 def goalie(img):
     g = layer()
     d = ImageDraw.Draw(g)
-    c = (232, 242, 252, 255)
-    dark = (40, 70, 110, 255)
     cx = 1404
-    # pads flat on the ice (butterfly)
-    d.rounded_rectangle([P(cx - 112, ICE_Y - 38), P(cx - 6, ICE_Y + 4)], radius=14 * S, fill=c)
-    d.rounded_rectangle([P(cx + 6, ICE_Y - 38), P(cx + 112, ICE_Y + 4)], radius=14 * S, fill=c)
-    for k in range(4):                                     # pad rolls
-        x = cx - 98 + k * 24
-        d.line([P(x, ICE_Y - 32), P(x, ICE_Y - 2)], fill=(190, 208, 228, 255), width=2 * S)
-        x = cx + 26 + k * 24
-        d.line([P(x, ICE_Y - 32), P(x, ICE_Y - 2)], fill=(190, 208, 228, 255), width=2 * S)
-    # body
+    # pads flat on the ice (butterfly): white with green rolls and trim
+    for x0, x1 in ((cx - 112, cx - 6), (cx + 6, cx + 112)):
+        d.rounded_rectangle([P(x0, ICE_Y - 38), P(x1, ICE_Y + 4)], radius=14 * S, fill=WHITE,
+                            outline=FBK_GREEN, width=4 * S)
+    for k in range(4):
+        for x in (cx - 98 + k * 24, cx + 26 + k * 24):
+            d.line([P(x, ICE_Y - 32), P(x, ICE_Y - 2)], fill=FBK_GREEN, width=3 * S)
+    # body: green jersey
     d.polygon([P(cx - 58, ICE_Y - 40), P(cx + 58, ICE_Y - 40), P(cx + 62, 420), P(cx + 46, 392),
-               P(cx - 46, 392), P(cx - 62, 420)], fill=c)
-    d.rounded_rectangle([P(cx - 66, 388), P(cx + 66, 440)], radius=26 * S, fill=c)
-    # stripe on the jersey
-    d.rectangle([P(cx - 60, 452), P(cx + 60, 470)], fill=(58, 150, 220, 255))
-    # glove arm raised towards the shot, catching glove
-    limb(d, (cx - 56, 404), (cx - 100, 440), 26, c)
-    limb(d, (cx - 100, 440), (cx - 118, 392), 24, c)
-    d.ellipse([P(cx - 152, 352), P(cx - 94, 408)], fill=c)
-    d.chord([P(cx - 146, 360), P(cx - 100, 402)], 200, 340, fill=(190, 208, 228, 255))
+               P(cx - 46, 392), P(cx - 62, 420)], fill=FBK_GREEN)
+    d.rounded_rectangle([P(cx - 66, 388), P(cx + 66, 440)], radius=26 * S, fill=FBK_GREEN)
+    # jersey stripes: white and gold, and a gold collar
+    d.rectangle([P(cx - 60, 450), P(cx + 60, 464)], fill=WHITE)
+    d.rectangle([P(cx - 60, 464), P(cx + 60, 474)], fill=FBK_GOLD)
+    d.rectangle([P(cx - 60, 474), P(cx + 60, 486)], fill=WHITE)
+    d.chord([P(cx - 26, 380), P(cx + 26, 404)], 0, 180, fill=FBK_GOLD)
+    # glove arm raised towards the shot, catching glove (white, green trim)
+    limb(d, (cx - 56, 404), (cx - 100, 440), 26, FBK_GREEN)
+    limb(d, (cx - 100, 440), (cx - 118, 392), 24, FBK_GREEN)
+    d.line([P(cx - 108, 422), P(cx - 92, 428)], fill=WHITE, width=6 * S)
+    d.ellipse([P(cx - 152, 352), P(cx - 94, 408)], fill=WHITE, outline=FBK_GREEN, width=4 * S)
+    d.chord([P(cx - 146, 360), P(cx - 100, 402)], 200, 340, fill=FBK_GREEN)
     # blocker arm and stick paddle on the ice
-    limb(d, (cx + 56, 404), (cx + 96, 452), 26, c)
-    d.rounded_rectangle([P(cx + 80, 432), P(cx + 124, 492)], radius=8 * S, fill=c)
-    d.line([P(cx + 102, 488), P(cx + 30, ICE_Y - 6)], fill=c, width=8 * S)
-    d.polygon([P(cx - 40, ICE_Y - 8), P(cx + 36, ICE_Y - 10), P(cx + 36, ICE_Y + 2), P(cx - 40, ICE_Y + 2)], fill=c)
-    # mask with cage (the app icon's goalie mask, seen from the front)
-    d.ellipse([P(cx - 34, 318), P(cx + 34, 398)], fill=c)
-    d.rounded_rectangle([P(cx - 20, 348), P(cx + 20, 388)], radius=10 * S, fill=dark)
+    limb(d, (cx + 56, 404), (cx + 96, 452), 26, FBK_GREEN)
+    d.rounded_rectangle([P(cx + 80, 432), P(cx + 124, 492)], radius=8 * S, fill=WHITE,
+                        outline=FBK_GREEN, width=4 * S)
+    d.line([P(cx + 102, 488), P(cx + 30, ICE_Y - 6)], fill=FBK_GREEN_DARK, width=8 * S)
+    d.polygon([P(cx - 40, ICE_Y - 8), P(cx + 36, ICE_Y - 10), P(cx + 36, ICE_Y + 2), P(cx - 40, ICE_Y + 2)],
+              fill=FBK_GREEN_DARK)
+    # mask: green with a gold stripe, white cage
+    d.ellipse([P(cx - 34, 318), P(cx + 34, 398)], fill=FBK_GREEN)
+    d.rounded_rectangle([P(cx - 20, 348), P(cx + 20, 388)], radius=10 * S, fill=(10, 30, 24, 255))
     for x in (-8, 8):
-        d.line([P(cx + x, 346), P(cx + x, 390)], fill=c, width=3 * S)
+        d.line([P(cx + x, 346), P(cx + x, 390)], fill=WHITE, width=3 * S)
     for y in (360, 374):
-        d.line([P(cx - 20, y), P(cx + 20, y)], fill=c, width=3 * S)
-    d.rectangle([P(cx - 7, 318), P(cx + 7, 346)], fill=(222, 48, 54, 255))
-    shadow = g.getchannel("A").filter(ImageFilter.GaussianBlur(10 * S))
-    sh = Image.new("RGBA", g.size, (4, 20, 40, 255))
-    sh.putalpha(ImageChops.offset(shadow, 6 * S, 8 * S).point(lambda v: int(v * 0.4)))
-    img = Image.alpha_composite(img, sh)
-    return Image.alpha_composite(img, g)
+        d.line([P(cx - 20, y), P(cx + 20, y)], fill=WHITE, width=3 * S)
+    d.rectangle([P(cx - 7, 318), P(cx + 7, 346)], fill=FBK_GOLD)
+    return with_outline(img, g, (6, 8))
 
 
 def shooter(img):
     s = layer()
     d = ImageDraw.Draw(s)
-    c = (244, 248, 252, 255)
-    stick = (238, 244, 250, 255)
+    stick = (24, 26, 30, 255)
     hip = (930, 430)
     shoulder = (990, 346)
-    # legs: back leg pushing off, front leg bent
-    limb(d, hip, (880, 488), 40, c)
-    limb(d, (880, 488), (818, 538), 34, c)
-    limb(d, hip, (980, 494), 40, c)
-    limb(d, (980, 494), (962, 548), 34, c)
-    # skates
-    d.rounded_rectangle([P(790, 530), P(850, 552)], radius=8 * S, fill=c)
-    d.line([P(786, 556), P(852, 556)], fill=(170, 196, 220, 255), width=3 * S)
-    d.rounded_rectangle([P(946, 540), P(1010, 560)], radius=8 * S, fill=c)
-    d.line([P(942, 562), P(1012, 562)], fill=(170, 196, 220, 255), width=3 * S)
-    # torso leaning into the shot (pants, then jersey)
-    limb(d, (hip[0] - 2, hip[1] - 2), (hip[0] + 18, hip[1] - 30), 58, c)
-    limb(d, (hip[0] + 14, hip[1] - 34), (shoulder[0] - 4, shoulder[1] + 2), 54, c)
-    # neck
-    limb(d, (shoulder[0] + 6, shoulder[1] - 6), (1028, 326), 22, c)
-    # helmet with visor
-    d.ellipse([P(1006, 280), P(1062, 336)], fill=c)
-    d.rounded_rectangle([P(1040, 304), P(1070, 318)], radius=6 * S, fill=(120, 170, 220, 255))
-    # arms to the stick: top hand near the hip, lower hand forward
+    # legs: blue pants, blue socks with red and white stripes
+    limb(d, hip, (880, 488), 40, VIF_BLUE)
+    limb(d, (880, 488), (818, 538), 34, VIF_BLUE)
+    limb(d, hip, (980, 494), 40, VIF_BLUE)
+    limb(d, (980, 494), (962, 548), 34, VIF_BLUE)
+    for a, b in (((880, 488), (818, 538)), ((980, 494), (962, 548))):
+        for f, col in ((0.42, WHITE), (0.52, VIF_RED), (0.62, WHITE)):
+            x = a[0] + (b[0] - a[0]) * f
+            y = a[1] + (b[1] - a[1]) * f
+            dx, dy = (b[1] - a[1]), -(b[0] - a[0])
+            n = math.hypot(dx, dy)
+            dx, dy = dx / n * 16, dy / n * 16
+            d.line([P(x - dx, y - dy), P(x + dx, y + dy)], fill=col, width=5 * S)
+    # skates: black boots, steel blades
+    d.rounded_rectangle([P(790, 530), P(850, 552)], radius=8 * S, fill=(20, 22, 26, 255))
+    d.line([P(786, 556), P(852, 556)], fill=(196, 214, 232, 255), width=3 * S)
+    d.rounded_rectangle([P(946, 540), P(1010, 560)], radius=8 * S, fill=(20, 22, 26, 255))
+    d.line([P(942, 562), P(1012, 562)], fill=(196, 214, 232, 255), width=3 * S)
+    # torso: pants with a red side stripe, then the blue jersey
+    limb(d, (hip[0] - 2, hip[1] - 2), (hip[0] + 18, hip[1] - 30), 58, VIF_BLUE)
+    d.line([P(hip[0] - 12, hip[1] + 4), P(hip[0] + 4, hip[1] - 26)], fill=VIF_RED, width=6 * S)
+    limb(d, (hip[0] + 14, hip[1] - 34), (shoulder[0] - 4, shoulder[1] + 2), 54, VIF_BLUE_LIGHT)
+    # jersey hem: white and red band
+    d.line([P(hip[0] - 8, hip[1] - 40), P(hip[0] + 42, hip[1] - 22)], fill=WHITE, width=7 * S)
+    d.line([P(hip[0] - 6, hip[1] - 32), P(hip[0] + 44, hip[1] - 14)], fill=VIF_RED, width=7 * S)
+    # neck and helmet with visor
+    limb(d, (shoulder[0] + 6, shoulder[1] - 6), (1028, 326), 22, VIF_BLUE_LIGHT)
+    d.ellipse([P(1006, 280), P(1062, 336)], fill=VIF_BLUE)
+    d.rounded_rectangle([P(1040, 304), P(1070, 318)], radius=6 * S, fill=(150, 196, 236, 255))
+    # arms (jersey sleeves with red and white stripes) to the stick
     top_hand = (1000, 398)
     low_hand = (1052, 430)
-    limb(d, (shoulder[0] - 12, shoulder[1] + 6), (980, 386), 24, c)
-    limb(d, (980, 386), top_hand, 22, c)
-    limb(d, (shoulder[0] + 18, shoulder[1] + 8), (1036, 386), 24, c)
-    limb(d, (1036, 386), low_hand, 22, c)
-    # stick: shaft through both hands to the blade on the ice
+    limb(d, (shoulder[0] - 12, shoulder[1] + 6), (980, 386), 24, VIF_BLUE_LIGHT)
+    limb(d, (980, 386), top_hand, 22, VIF_BLUE_LIGHT)
+    limb(d, (shoulder[0] + 18, shoulder[1] + 8), (1036, 386), 24, VIF_BLUE_LIGHT)
+    limb(d, (1036, 386), low_hand, 22, VIF_BLUE_LIGHT)
+    for a, b in (((980, 386), top_hand), ((1036, 386), low_hand)):
+        for f, col in ((0.30, WHITE), (0.48, VIF_RED)):
+            x = a[0] + (b[0] - a[0]) * f
+            y = a[1] + (b[1] - a[1]) * f
+            d.line([P(x - 11, y + 4), P(x + 11, y - 4)], fill=col, width=5 * S)
+    # stick: black shaft with white tape on the blade
     blade_heel = (1104, ICE_Y - 6)
     d.line([P(960, 368), P(*blade_heel)], fill=stick, width=9 * S)
     d.line([P(*blade_heel), P(1146, ICE_Y - 10)], fill=stick, width=11 * S)
+    d.line([P(1112, ICE_Y - 7), P(1138, ICE_Y - 10)], fill=WHITE, width=7 * S)
+    # gloves: blue with red cuffs
     for p in (top_hand, low_hand):
-        d.ellipse([P(p[0] - 14, p[1] - 14), P(p[0] + 14, p[1] + 14)], fill=c)
-    # jersey stripes
-    d.line([P(958, 392), P(1000, 372)], fill=(58, 150, 220, 255), width=10 * S)
-    shadow = s.getchannel("A").filter(ImageFilter.GaussianBlur(10 * S))
-    sh = Image.new("RGBA", s.size, (4, 20, 40, 255))
-    sh.putalpha(ImageChops.offset(shadow, 8 * S, 6 * S).point(lambda v: int(v * 0.35)))
-    img = Image.alpha_composite(img, sh)
-    img = Image.alpha_composite(img, s)
+        d.ellipse([P(p[0] - 15, p[1] - 15), P(p[0] + 15, p[1] + 15)], fill=VIF_BLUE)
+        d.arc([P(p[0] - 15, p[1] - 15), P(p[0] + 15, p[1] + 15)], 140, 260, fill=VIF_RED, width=6 * S)
+    img = with_outline(img, s, (8, 6))
     # ice spray from the skates
     spray = layer()
     sp = ImageDraw.Draw(spray)

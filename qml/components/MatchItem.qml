@@ -75,7 +75,7 @@ ListItem {
                 font.bold: item.live
                 color: item.live ? Theme.highlightColor : Theme.secondaryColor
                 truncationMode: TruncationMode.Fade
-                text: item.live ? item.store.tr("live")
+                text: item.live ? item.store.liveText(item.match)
                                 : item.finished ? item.store.finalText(item.match)
                                                 : (item.subtitle !== "" ? item.subtitle
                                                    : (item.showRound ? item.store.roundText(item.match) : ""))

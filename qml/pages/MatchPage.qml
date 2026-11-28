@@ -19,7 +19,46 @@ Page {
     }
     readonly property bool live: !!match && match.state === "live"
 
-    property var detail: ({ goals: [], penalties: [], periods: [] })
+    property var detail: ({ goals: [], penalties: [], periods: [], shootout: [], phase: 0 })
+
+    readonly property var shootout: detail.shootout || []
+    readonly property var shootoutScore: {
+        var h = 0
+        var a = 0
+        for (var i = 0; i < shootout.length; i++) {
+            if (shootout[i].scored) {
+                if (shootout[i].home) {
+                    h++
+                } else {
+                    a++
+                }
+            }
+        }
+        return { home: h, away: a }
+    }
+    // one row per round: { round, home: attempt|null, away: attempt|null };
+    // attempts without a known round (Metal Ligaen) get a row each
+    readonly property var shootoutRows: {
+        var rows = []
+        var byRound = {}
+        for (var i = 0; i < shootout.length; i++) {
+            var s = shootout[i]
+            var row = s.round > 0 ? byRound[s.round] : null
+            if (!row) {
+                row = { round: s.round, home: null, away: null }
+                rows.push(row)
+                if (s.round > 0) {
+                    byRound[s.round] = row
+                }
+            }
+            if (s.home) {
+                row.home = s
+            } else {
+                row.away = s
+            }
+        }
+        return rows
+    }
     property bool loading: false
     property string error: ""
 
@@ -28,7 +67,11 @@ Page {
         store.fetchMatchDetail(matchId, function (err, d) {
             loading = false
             error = err || ""
-            detail = d
+            if (d) {
+                d.shootout = d.shootout || []
+                d.phase = d.phase || 0
+            }
+            detail = d || { goals: [], penalties: [], periods: [], shootout: [], phase: 0 }
         })
     }
 
@@ -114,7 +157,7 @@ Page {
                         font.bold: page.live
                         color: page.live ? Theme.highlightColor : Theme.secondaryColor
                         text: !page.match ? ""
-                              : page.live ? page.store.tr("live")
+                              : page.live ? page.store.liveText(page.match, page.detail.phase)
                               : page.match.state === "finished" ? page.store.finalText(page.match)
                               : page.store.tr("startsAt", page.match.time)
                     }
@@ -262,6 +305,123 @@ Page {
                         color: Theme.highlightColor
                     }
                 }
+            }
+
+            // --- shootout ----------------------------------------------
+            // one row per round: home shooter | round | away shooter, each
+            // with a green puck (goal) or a grey one (miss)
+            SectionHeader {
+                text: page.store.tr("shootout") + "  " + page.shootoutScore.home + " – " + page.shootoutScore.away
+                visible: page.shootout.length > 0
+            }
+            Repeater {
+                model: page.shootoutRows
+                delegate: Item {
+                    id: soRow
+                    width: column.width
+                    height: Theme.itemSizeSmall
+
+                    readonly property real half: (width - 2 * Theme.horizontalPageMargin - roundLabel.width) / 2
+
+                    // home attempt: puck, then name and result
+                    Item {
+                        x: Theme.horizontalPageMargin
+                        width: soRow.half
+                        height: parent.height
+                        visible: !!modelData.home
+                        PuckMark {
+                            id: homePuck
+                            anchors.verticalCenter: parent.verticalCenter
+                            scored: !!modelData.home && modelData.home.scored
+                        }
+                        Column {
+                            anchors {
+                                left: homePuck.right
+                                leftMargin: Theme.paddingMedium
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                width: parent.width
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                text: !modelData.home ? "" : (modelData.home.player || modelData.home.team) +
+                                      (modelData.home.shirtNo !== "" ? " #" + modelData.home.shirtNo : "")
+                            }
+                            Label {
+                                width: parent.width
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeTiny
+                                font.bold: !!modelData.home && modelData.home.scored
+                                color: !!modelData.home && modelData.home.scored ? "#2fc964" : Theme.secondaryColor
+                                text: !modelData.home ? "" : (modelData.home.scored ? page.store.tr("shotGoal") : page.store.tr("shotMiss")) +
+                                      (modelData.home.winner ? " · " + page.store.tr("gwg") : "")
+                            }
+                        }
+                    }
+
+                    Label {
+                        id: roundLabel
+                        anchors.centerIn: parent
+                        width: Theme.iconSizeMedium * 0.7
+                        horizontalAlignment: Text.AlignHCenter
+                        text: modelData.round > 0 ? String(modelData.round) : "–"
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.bold: true
+                        color: Theme.highlightColor
+                    }
+
+                    // away attempt: name and result, then the puck
+                    Item {
+                        x: parent.width - Theme.horizontalPageMargin - width
+                        width: soRow.half
+                        height: parent.height
+                        visible: !!modelData.away
+                        PuckMark {
+                            id: awayPuck
+                            anchors {
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            scored: !!modelData.away && modelData.away.scored
+                        }
+                        Column {
+                            anchors {
+                                left: parent.left
+                                right: awayPuck.left
+                                rightMargin: Theme.paddingMedium
+                                verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignRight
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                text: !modelData.away ? "" : (modelData.away.player || modelData.away.team) +
+                                      (modelData.away.shirtNo !== "" ? " #" + modelData.away.shirtNo : "")
+                            }
+                            Label {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignRight
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeTiny
+                                font.bold: !!modelData.away && modelData.away.scored
+                                color: !!modelData.away && modelData.away.scored ? "#2fc964" : Theme.secondaryColor
+                                text: !modelData.away ? "" : (modelData.away.winner ? page.store.tr("gwg") + " · " : "") +
+                                      (modelData.away.scored ? page.store.tr("shotGoal") : page.store.tr("shotMiss"))
+                            }
+                        }
+                    }
+                }
+            }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                visible: page.shootout.length > 0 && page.shootoutRows.every(function (r) { return r.round === 0 })
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeTiny
+                color: Theme.secondaryColor
+                text: page.store.tr("onlyDecidingShot")
             }
 
             // --- penalties ----------------------------------------------

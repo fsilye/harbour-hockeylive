@@ -293,9 +293,11 @@ function matchState(m, now) {
         return "finished";
     }
     var d = parseIsoDay(m.matchDate);
-    if (d && dayKey(d) === dayKey(now) && m.matchStartTime && m.matchEndTime) {
-        var t = nowHHMM(now);
-        if (t >= m.matchStartTime && t <= m.matchEndTime + 100) {
+    // started today and no official result yet: running (live.hockey.no
+    // can set the result long after the final whistle - until then the
+    // score comes from the live events)
+    if (d && dayKey(d) === dayKey(now) && m.matchStartTime) {
+        if (nowHHMM(now) >= m.matchStartTime) {
             return "live";
         }
     }
@@ -324,7 +326,9 @@ function normalizeMatch(m, teams, now) {
         awayGoals: r.awayGoals !== undefined && r.awayGoals !== null ? r.awayGoals : null,
         state: matchState(m, now),
         arena: m.activityAreaName || "",
-        spectators: m.spectators || 0
+        spectators: m.spectators || 0,
+        // live until the official result arrives (see matchState)
+        openEnd: true
     };
 }
 
@@ -356,7 +360,9 @@ function refreshStates(matches, now) {
         if (m.state === "finished") {
             continue;
         }
-        m.state = (m.day === today && m.start && m.end && t >= m.start && t <= m.end + 100) ? "live" : "scheduled";
+        var running = m.openEnd ? (m.day === today && m.start && t >= m.start)
+                                : (m.day === today && m.start && m.end && t >= m.start && t <= m.end + 100);
+        m.state = running ? "live" : "scheduled";
     }
     return matches;
 }
@@ -419,11 +425,123 @@ function fullName(first, last) {
     return (String(first || "") + " " + String(last || "")).trim();
 }
 
+// ---------------------------------------------------------------------------
+// Overtime and shootout (shared by all leagues)
+// ---------------------------------------------------------------------------
+//
+// Periods are numbered 1-3, 4 = overtime, 5 = shootout. Every league's
+// match detail can carry
+//   shootout: [{ round, order, home, teamId, team, player, shirtNo,
+//                scored, winner }]   (in shooting order)
+//   phase:    period being played (live), 0 = unknown
+
+function isShootoutPeriod(name) {
+    return /shoot|straffe|winning shot|voittolauk/i.test(String(name || ""));
+}
+
+function isOvertimePeriod(name) {
+    return /overtime|overtid|ekstra|jatkoaika/i.test(String(name || ""));
+}
+
+// "Overtime" (live.hockey.no is English there) -> translated label
+function localPeriod(name, label) {
+    if (isOvertimePeriod(name)) {
+        return label("overtime");
+    }
+    return isShootoutPeriod(name) ? label("shootout") : String(name || "");
+}
+
+// { home, away } goals of a shootout
+function shootoutScore(list) {
+    var h = 0;
+    var a = 0;
+    for (var i = 0; i < (list || []).length; i++) {
+        if (list[i].scored) {
+            if (list[i].home) {
+                h++;
+            } else {
+                a++;
+            }
+        }
+    }
+    return { home: h, away: a };
+}
+
+// Assigns rounds to attempts in shooting order: one attempt per team and
+// round (the team that shoots first starts every round).
+function shootoutRounds(list) {
+    var counts = { h: 0, a: 0 };
+    for (var i = 0; i < list.length; i++) {
+        var key = list[i].home ? "h" : "a";
+        counts[key]++;
+        if (!list[i].round) {
+            list[i].round = counts[key];
+        }
+        list[i].order = i + 1;
+    }
+    return list;
+}
+
+// Period rows for EHL: goals per period from the goal list, with every
+// period that was played - also those without goals (0-0).
+// minPeriods: periods known to be played (3 for a finished match, 4 when
+// it went to overtime/shootout, the live period while running).
+function ehlPeriods(rawGoals, minPeriods, label) {
+    var h = [0, 0, 0, 0, 0];
+    var a = [0, 0, 0, 0, 0];
+    var last = Math.min(4, minPeriods || 0);
+    for (var i = 0; i < (rawGoals || []).length; i++) {
+        var g = rawGoals[i];
+        if (isShootoutPeriod(g.periodName)) {
+            continue;
+        }
+        var n = livePeriodNo(g.periodName);
+        if (n < 1 || n > 4) {
+            continue;
+        }
+        if (g.homeOrAwayTeam === "H") {
+            h[n]++;
+        } else {
+            a[n]++;
+        }
+        last = Math.max(last, n);
+    }
+    var out = [];
+    for (var p = 1; p <= last; p++) {
+        out.push({ period: livePeriodName(p, label), home: h[p], away: a[p] });
+    }
+    return out;
+}
+
+// Shootout goals from live.hockey.no's goal list (only the scored attempts
+// are listed there).
+function shootoutFromGoals(goals) {
+    var out = [];
+    var list = (goals || []).filter(function (g) { return isShootoutPeriod(g.periodName); });
+    for (var i = 0; i < list.length; i++) {
+        var g = list[i];
+        out.push({
+            round: 0,
+            home: g.homeOrAwayTeam === "H",
+            teamId: g.orgId,
+            team: g.teamShortName || "",
+            player: fullName(g.firstName, g.lastName),
+            shirtNo: g.shirtNo ? String(g.shirtNo) : "",
+            scored: true,
+            winner: !!g.gameWinningGoal
+        });
+    }
+    return shootoutRounds(out);
+}
+
 function normalizeGoals(goals) {
     var out = [];
     var h = 0;
     var a = 0;
-    var list = (goals || []).slice().sort(function (x, y) {
+    // shootout goals are shown in the shootout section (shootoutFromGoals)
+    var list = (goals || []).filter(function (g) {
+        return !isShootoutPeriod(g.periodName);
+    }).sort(function (x, y) {
         if (x.periodSorting !== y.periodSorting) {
             return (x.periodSorting || 0) - (y.periodSorting || 0);
         }
@@ -861,6 +979,34 @@ function liveDetail(events, match, label, roster) {
         });
     }
 
+    // shootout attempts: Shootout events (ShooterId, Team, RoundNo,
+    // ResultText "Goal" / miss), as on live.hockey.no
+    var shootout = [];
+    var so = liveSorted(events, function (e) { return e.MatchEventType === "Shootout"; });
+    so.sort(function (x, y) {
+        var rx = parseInt(x.RoundNo, 10) || 0;
+        var ry = parseInt(y.RoundNo, 10) || 0;
+        if (rx !== ry) {
+            return rx - ry;
+        }
+        return String(x.TimeToken || "") < String(y.TimeToken || "") ? -1 : 1;
+    });
+    for (var r = 0; r < so.length; r++) {
+        var sh = so[r];
+        var shooter = livePlayer(md, sh.Team, sh.ShooterId !== undefined ? sh.ShooterId : sh.Player, roster);
+        shootout.push({
+            round: parseInt(sh.RoundNo, 10) || 0,
+            home: sh.Team === "H",
+            teamId: sh.Team === "H" ? match.homeId : match.awayId,
+            team: sh.Team === "H" ? match.homeAbbr : match.awayAbbr,
+            player: shooter ? shooter.name : "",
+            shirtNo: shooter ? shooter.shirtNo : "",
+            scored: sh.ResultText === "Goal",
+            winner: false
+        });
+    }
+    shootoutRounds(shootout);
+
     var penalties = [];
     var pl = liveSorted(events, function (e) { return e.MatchEventType === "Penalty"; });
     for (var j = 0; j < pl.length; j++) {
@@ -888,6 +1034,11 @@ function liveDetail(events, match, label, roster) {
     for (var q = 0; q < penalties.length; q++) {
         maxNo = Math.max(maxNo, livePeriodNo(pl[q].PeriodName));
     }
+    // every period that was played, also without goals: up to the live
+    // phase; 3 for a finished match; overtime when it went to a shootout
+    var played = Math.max(maxNo, livePhase(events), match.state === "finished" ? 3 : 0,
+                          so.length > 0 ? 4 : 0);
+    maxNo = Math.min(4, played);
     var periods = [];
     for (var n = 1; n <= maxNo; n++) {
         var ph = 0;
@@ -903,5 +1054,26 @@ function liveDetail(events, match, label, roster) {
         }
         periods.push({ period: livePeriodName(n, label), home: ph, away: pa });
     }
-    return { goals: goals, penalties: penalties, periods: periods };
+    var phase = Math.max(maxNo, shootout.length > 0 ? 5 : 0, livePhase(events));
+    // the shootout has its own section: no goal or period rows for it
+    goals = goals.filter(function (x) { return x.periodNo !== 5; });
+    periods = periods.filter(function (x, i) { return i < 4; });
+    return { goals: goals, penalties: penalties, periods: periods, shootout: shootout, phase: phase };
+}
+
+// period being played according to the live events (timer / period
+// events carry PeriodName), 0 = unknown
+function livePhase(events) {
+    var p = 0;
+    for (var id in events) {
+        if (events.hasOwnProperty(id)) {
+            var e = events[id];
+            if (e.MatchEventType === "Shootout") {
+                p = Math.max(p, 5);
+            } else if (e.PeriodName) {
+                p = Math.max(p, livePeriodNo(e.PeriodName));
+            }
+        }
+    }
+    return p;
 }

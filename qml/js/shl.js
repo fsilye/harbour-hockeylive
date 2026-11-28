@@ -421,12 +421,45 @@ function clockSeconds(t) {
 // "pre-game" without a score; only the play-by-play events are live: each
 // event carries gameState ("Ongoing", "GameEnded", ...) and the current
 // score in homeTeam.score / awayTeam.score.
+// SHL numbers the periods 1-3 and 4 (overtime), but names the shootout:
+// period "shootout". -> 1-5 everywhere, so they can be compared.
+function periodNum(p) {
+    if (typeof p === "number") {
+        return p;
+    }
+    var s = String(p || "").toLowerCase();
+    if (s.indexOf("shoot") !== -1) {
+        return 5;
+    }
+    if (s.indexOf("over") !== -1) {
+        return 4;
+    }
+    return parseInt(s, 10) || 0;
+}
+
+// play-by-play with numeric periods (copies; the input is not changed)
+function numbered(events) {
+    var out = [];
+    for (var i = 0; i < (events || []).length; i++) {
+        var e = events[i];
+        var c = {};
+        for (var k in e) {
+            if (e.hasOwnProperty(k)) {
+                c[k] = e[k];
+            }
+        }
+        c.period = periodNum(e.period);
+        out.push(c);
+    }
+    return out;
+}
+
 function liveUpdate(events, info) {
     var fromInfo = info && info.gameInfo ? gameUpdate(info) : null;
     if (fromInfo && fromInfo.state === "finished") {
         return fromInfo;
     }
-    var list = events || [];
+    var list = numbered(events);
     var latest = null;
     var ended = false;
     var maxPeriod = 0;
@@ -464,7 +497,8 @@ function liveUpdate(events, info) {
         homeGoals: h,
         awayGoals: a,
         extra: ended ? (maxPeriod >= 5 ? "SO" : (maxPeriod === 4 ? "OT" : "")) : "",
-        spectators: (list.length > 0 && list[0].attendance) || 0
+        spectators: (list.length > 0 && list[0].attendance) || 0,
+        period: ended ? 0 : maxPeriod
     };
 }
 
@@ -519,12 +553,13 @@ function sortEvents(list) {
     });
 }
 
-// play-by-play + the match row -> { goals, penalties, periods }
+// play-by-play + the match row -> { goals, penalties, periods, shootout, phase }
 // match: { homeId, awayId, homeAbbr, awayAbbr }
 function normalizeDetail(events, match, label) {
-    var list = events || [];
+    var list = numbered(events);
     var goalsRaw = [];
     var pensRaw = [];
+    var shotsRaw = [];
     var maxPeriod = 0;
     for (var i = 0; i < list.length; i++) {
         var e = list[i];
@@ -532,6 +567,8 @@ function normalizeDetail(events, match, label) {
             goalsRaw.push(e);
         } else if (e.type === "penalty") {
             pensRaw.push(e);
+        } else if (e.type === "shootout-penalty-shot") {
+            shotsRaw.push(e);
         } else if (e.type === "period" && e.started) {
             maxPeriod = Math.max(maxPeriod, e.period || 0);
         }
@@ -594,9 +631,34 @@ function normalizeDetail(events, match, label) {
         maxPeriod = Math.max(maxPeriod, pv.period || 0);
     }
 
+    // shootout: every attempt (isGoal, shootoutIndex = shooting order)
+    shotsRaw.sort(function (x, y) { return (x.shootoutIndex || 0) - (y.shootoutIndex || 0); });
+    var shootout = [];
+    for (var t = 0; t < shotsRaw.length; t++) {
+        var so = shotsRaw[t];
+        var sh = so.eventTeam && so.eventTeam.place === "home";
+        shootout.push({
+            round: 0,
+            home: sh,
+            teamId: sh ? match.homeId : match.awayId,
+            team: sh ? match.homeAbbr : match.awayAbbr,
+            player: name(so.player),
+            shirtNo: String((so.player && so.player.jerseyToday) || ""),
+            scored: !!so.isGoal,
+            winner: !!so.isGameWinningGoal
+        });
+    }
+    Api.shootoutRounds(shootout);
+    if (shootout.length > 0) {
+        maxPeriod = Math.max(maxPeriod, 5);
+        // the deciding shot is also listed as a goal: shown in the shootout
+        goals = goals.filter(function (x) { return x.periodNo !== 5; });
+    }
+
     // goals per period; regulation periods are listed even without goals
+    // (the shootout has its own section)
     var periods = [];
-    var last = Math.max(maxPeriod, match.state === "finished" ? 3 : 0);
+    var last = Math.min(4, Math.max(maxPeriod, match.state === "finished" ? 3 : 0));
     for (var n = 1; n <= last; n++) {
         var h = 0;
         var a = 0;
@@ -612,7 +674,8 @@ function normalizeDetail(events, match, label) {
         periods.push({ period: periodName(n, label), home: h, away: a });
     }
 
-    return { goals: goals, penalties: penalties, periods: periods };
+    return { goals: goals, penalties: penalties, periods: periods, shootout: shootout,
+             phase: match.state === "live" ? maxPeriod : 0 };
 }
 
 // ---------------------------------------------------------------------------

@@ -225,6 +225,7 @@ function normalizeMatch(m, teams) {
         awayGoals: hasScore ? (score.score_guest || 0) : (state === "live" ? 0 : null),
         state: state,
         extra: state === "finished" ? extraOf(m.results) : "",
+        livePeriod: state === "live" ? periodFromTimeName(m.actual_time_name) : 0,
         arena: trim(m.arena),
         spectators: 0
     };
@@ -333,6 +334,7 @@ function normalizeDetail(data, match, label) {
         }
         var period = g.gameTimePeriod || 1;
         goals.push({
+            periodNo: period,
             period: periodName(period, label),
             time: periodClock(g.gameTime, period),
             home: home,
@@ -367,6 +369,29 @@ function normalizeDetail(data, match, label) {
     }
 
     // periodStats: "1", "2", "3", "OT", "SO" - extra periods only if played
+    // shootout: the data source lists only the deciding shot (as a goal in
+    // period 5); the other attempts are not published
+    var shootout = [];
+    for (var z = 0; z < goals.length; z++) {
+        if (goals[z].periodNo >= 5) {
+            shootout.push({
+                round: 0,
+                home: goals[z].home,
+                teamId: goals[z].teamId,
+                team: goals[z].team,
+                player: goals[z].scorer,
+                shirtNo: goals[z].shirtNo,
+                scored: true,
+                winner: true
+            });
+        }
+    }
+    goals = goals.filter(function (x) { return x.periodNo < 5; });
+    Api.shootoutRounds(shootout);
+    for (var y = 0; y < shootout.length; y++) {
+        shootout[y].round = 0;            // round unknown
+    }
+
     var periods = [];
     var ps = gd.periodStats || [];
     for (var q = 0; q < ps.length; q++) {
@@ -375,11 +400,14 @@ function normalizeDetail(data, match, label) {
         if (isNaN(idx)) {
             continue;
         }
-        if (idx === 4 && !gd.isOvertime && !gd.isShootOut && !ps[q].homeScore && !ps[q].awayScore) {
+        // isOvertime / isShootOut are not always set: overtime was also
+        // played when the game went to a shootout
+        if (idx === 4 && !gd.isOvertime && !gd.isShootOut && shootout.length === 0 &&
+                !ps[q].homeScore && !ps[q].awayScore) {
             continue;
         }
-        if (idx === 5 && !gd.isShootOut) {
-            continue;
+        if (idx >= 5) {
+            continue;                     // the shootout has its own section
         }
         periods.push({ period: periodName(idx, label), home: ps[q].homeScore || 0, away: ps[q].awayScore || 0 });
     }
@@ -388,8 +416,23 @@ function normalizeDetail(data, match, label) {
         goals: goals,
         penalties: penalties,
         periods: periods,
+        shootout: shootout,
+        phase: match.state === "live" ? (gd.liveTimePeriod || 0) : 0,
         spectators: gd.attendance || 0
     };
+}
+
+// "3rd period", "overtime", "shootout" (match list, live) -> 1..5, 0 unknown
+function periodFromTimeName(name) {
+    var s = String(name || "").toLowerCase();
+    if (s.indexOf("shoot") !== -1) {
+        return 5;
+    }
+    if (s.indexOf("overtime") !== -1) {
+        return 4;
+    }
+    var m = /(\d)/.exec(s);
+    return m && s.indexOf("period") !== -1 ? parseInt(m[1], 10) : 0;
 }
 
 // ---------------------------------------------------------------------------

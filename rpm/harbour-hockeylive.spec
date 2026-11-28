@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
 Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
-Version: 1.4.5
+Version: 1.5.1
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -47,6 +47,24 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.5.1
+- EHL match page: periods without goals (0-0) are shown - the period list
+  was built from the goals only; overtime is listed when the match went to
+  overtime or a shootout
+- EHL: a match stays live until live.hockey.no publishes the official
+  result (it can come long after the final whistle) instead of falling
+  back to its start time; until then overtime, shootout and the score come
+  from the live events
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.5.0
+- Overtime and shootout in all leagues: "LIVE · Overtime" / "LIVE ·
+  Shootout" on the scoreboard and the match page, overtime in the period
+  list
+- Match page: shootout section with one row per round - every attempt
+  with the shooter and a green puck for a goal or a grey one for a miss
+  (EHL live, Liiga and SHL publish every attempt; EHL after the match and
+  Metal Ligaen only the deciding shot)
+- SHL: shootout period ("shootout") handled as period 5
+- Metal Ligaen: overtime shown also when the game went to a shootout
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.4.5
 - EHL live match page: show the names of scorers, assists and penalised
   players - the live roster event (MatchData) has no ClientId and was

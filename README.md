@@ -72,7 +72,11 @@ Liiga, SHL or Metal Ligaen).
 - **Schedule** – the whole season grouped by day, opens at the
   next match; also per team
 - **Match** – score, period scores, goals with assists, penalties,
-  arena and spectators
+  arena and spectators; **overtime and shootout** live ("LIVE · Overtime" /
+  "LIVE · Shootout") and a shootout section with one row per round: every
+  attempt with the shooter and a green puck for a goal or a grey one for a
+  miss (Metal Ligaen and finished EHL matches publish only the deciding
+  shot)
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
   goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
@@ -203,7 +207,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.4.5-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.5.1-1.aarch64.rpm
 ```
 
 ## Build

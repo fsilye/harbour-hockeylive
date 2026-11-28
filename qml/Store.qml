@@ -236,7 +236,12 @@ QtObject {
                 }
                 liveFeeds[matchId] = feed
                 // no events at all: the feed is not (yet) available
-                cb(Api.countKeys(feed.events) > 0 ? Api.scoreFromLiveEvents(feed.events) : null)
+                var score = null
+                if (Api.countKeys(feed.events) > 0) {
+                    score = Api.scoreFromLiveEvents(feed.events)
+                    score.period = Api.livePhase(feed.events)
+                }
+                cb(score)
             })
         }
         page()
@@ -809,7 +814,7 @@ QtObject {
                         var u = Shl.liveUpdate(events, info)
                         changed = applyUpdate(ids[i], u) || changed
                         if (u.state !== "scheduled") {
-                            scores[ids[i]] = { home: u.homeGoals, away: u.awayGoals }
+                            scores[ids[i]] = { home: u.homeGoals, away: u.awayGoals, period: u.period || 0 }
                         }
                     }
                 }
@@ -833,7 +838,8 @@ QtObject {
                         var d = Liiga.normalizeDetail(r[i], teams, liigaLabel)
                         changed = applyUpdate(ids[i], d.update) || changed
                         if (d.update.state !== "scheduled") {
-                            scores[ids[i]] = { home: d.update.homeGoals, away: d.update.awayGoals }
+                            scores[ids[i]] = { home: d.update.homeGoals, away: d.update.awayGoals,
+                                               period: d.update.period || 0 }
                         }
                     }
                 }
@@ -885,6 +891,29 @@ QtObject {
     }
 
     // Score text for a match row: final result, live score or start time.
+    // Period being played (1-3, 4 = overtime, 5 = shootout), 0 = unknown
+    function livePeriod(m) {
+        if (!m || m.state !== "live") {
+            return 0
+        }
+        var s = liveScores[m.matchId]
+        return (s && s.period) || m.livePeriod || 0
+    }
+
+    // "Overtime" / "Shootout" while those are played, else ""
+    function phaseText(period) {
+        if (period === 4) {
+            return tr("otLive")
+        }
+        return period === 5 ? tr("soLive") : ""
+    }
+
+    // "LIVE", "LIVE · Overtime", "LIVE · Shootout"
+    function liveText(m, period) {
+        var p = phaseText(period !== undefined && period > 0 ? period : livePeriod(m))
+        return p !== "" ? tr("live") + " · " + p : tr("live")
+    }
+
     function scoreText(m) {
         if (m.state === "finished") {
             return m.homeGoals + " – " + m.awayGoals
@@ -945,7 +974,7 @@ QtObject {
                                 s[k] = liveScores[k]
                             }
                         }
-                        s[matchId] = { home: u.homeGoals, away: u.awayGoals }
+                        s[matchId] = { home: u.homeGoals, away: u.awayGoals, period: u.period || 0 }
                         liveScores = s
                     }
                 }
@@ -970,7 +999,8 @@ QtObject {
                                 s[k] = liveScores[k]
                             }
                         }
-                        s[matchId] = { home: d.update.homeGoals, away: d.update.awayGoals }
+                        s[matchId] = { home: d.update.homeGoals, away: d.update.awayGoals,
+                                       period: d.update.period || 0 }
                         liveScores = s
                     }
                     matches = matches.slice()
@@ -981,22 +1011,42 @@ QtObject {
         }
         getAll([Api.goalsUrl(matchId), Api.penaltiesUrl(matchId)], function (err, r) {
             var goals = Api.normalizeGoals(r[0] || [])
+            var m = findMatch(matchId)
+            var shootout = Api.shootoutFromGoals(r[0] || [])
+            var played = 0
+            if (m && m.state === "finished") {
+                played = (shootout.length > 0 || m.extra) ? 4 : 3
+            } else if (m && m.state === "live") {
+                played = Math.min(4, livePeriod(m))
+            }
+            var periods = Api.ehlPeriods(r[0] || [], played, liigaLabel)
+            for (var gi = 0; gi < goals.length; gi++) {
+                goals[gi].period = Api.localPeriod(goals[gi].period, liigaLabel)
+            }
+            var penalties = Api.normalizePenalties(r[1] || [])
+            for (var qi = 0; qi < penalties.length; qi++) {
+                penalties[qi].period = Api.localPeriod(penalties[qi].period, liigaLabel)
+            }
             var detail = {
                 goals: goals,
-                penalties: Api.normalizePenalties(r[1] || []),
-                periods: Api.periodScores(goals)
+                penalties: penalties,
+                periods: periods,
+                shootout: shootout,
+                phase: 0
             }
-            var m = findMatch(matchId)
-            // live.hockey.no fills goals and penalties only after the match;
-            // until then they come from the live events (PubNub)
-            if (goals.length > 0 || detail.penalties.length > 0 || !m || m.state === "scheduled") {
+            // live.hockey.no fills goals and penalties during or after the
+            // match, but overtime / shootout and the period being played
+            // only reach its site through the live events (PubNub): those
+            // are used as long as the match has no official result
+            if (!m || m.state === "scheduled" ||
+                    (m.state === "finished" && (goals.length > 0 || penalties.length > 0))) {
                 cb(err, detail)
                 return
             }
             fetchLiveFeed(matchId, function (score) {
                 var feed = liveFeeds[matchId]
                 if (!feed || Api.countKeys(feed.events) === 0) {
-                    cb(err, detail)
+                    cb(err, detail)        // no live events: the API's data
                     return
                 }
                 if (score && m.state === "live") {
