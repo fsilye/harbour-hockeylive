@@ -1,4 +1,9 @@
 # Hockey Live
+<img src="https://github.com/fsilye/harbour-hockeylive/blob/main/icons/172x172/harbour-hockeylive.png" alt="Hockey Live-app ikon" align="right" width="172" />
+
+Her skriver du teksten din. Teksten vil automatisk legge seg til venstre for bildet og flyte rundt det nedover siden så lenge avsnittet er langt nok.
+
+Husk en tom linje mellom HTML-koden og Markdown-teksten for at formateringen skal fungere riktig.
 
 **The app is a tribute to my Danish wife and our two hockey playing and loving boys!** I hope they will play this wonderful sport for many years.
 
