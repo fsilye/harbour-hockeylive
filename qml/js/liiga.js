@@ -523,3 +523,50 @@ function normalizePlayers(list, teams) {
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// Match statistics
+// ---------------------------------------------------------------------------
+
+function statsUrl(season, gameId) {
+    return API_BASE + "games/stats/" + season + "/" + gameId;
+}
+
+// games/stats (per period: shots, faceOffWins) + the game detail (power
+// play instances and goals per team) -> Api match statistics
+function matchStats(stats, detail) {
+    var out = { home: Api.statSide(), away: Api.statSide() };
+    var g = (detail && detail.game) || {};
+    var keys = [["homeTeam", out.home, "awayTeam"], ["awayTeam", out.away, "homeTeam"]];
+    var fow = {};
+    for (var k = 0; k < 2; k++) {
+        var periods = (stats && stats[keys[k][0]]) || [];
+        var shots = 0;
+        var wins = 0;
+        for (var i = 0; i < periods.length; i++) {
+            shots += periods[i].shots || 0;
+            wins += periods[i].faceOffWins || 0;
+        }
+        if (periods.length > 0) {
+            keys[k][1].shots = shots;
+        }
+        fow[keys[k][0]] = periods.length > 0 ? wins : null;
+    }
+    var total = (fow.homeTeam || 0) + (fow.awayTeam || 0);
+    for (var j = 0; j < 2; j++) {
+        var side = keys[j][1];
+        var t = g[keys[j][0]] || {};
+        var o = g[keys[j][2]] || {};
+        if (total > 0) {
+            side.faceoffsWon = fow[keys[j][0]];
+            side.faceoffs = total;
+        }
+        if (t.powerplayInstances !== undefined) {
+            side.ppGoals = t.powerplayGoals || 0;
+            side.ppOpportunities = t.powerplayInstances || 0;
+            side.pkGoalsAgainst = o.powerplayGoals || 0;
+            side.pkSituations = t.shortHandedInstances || 0;
+        }
+    }
+    return out;
+}

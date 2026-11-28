@@ -57,6 +57,10 @@ SHOTS = [
     ("28-liiga-voittolaukaukset", "fi", "liiga", "MATCH:2701280", "root.height = 4400"),
     ("29-shl-straffar", "sv", "shl", "MATCH:mcz9uhgh1f", "root.height = 4000"),
     ("30-metal-straffeslag", "da", "metal", "MATCH:561", "root.height = 4400"),
+    # finished matches: the statistics tab
+    ("31-liiga-tilastot-ottelu", "fi", "liiga", "MATCH:2701274", "app.item.pageStack.currentPage.tab = 1"),
+    ("32-shl-matchstatistik", "sv", "shl", "MATCH:mcz9uhgh1f", "app.item.pageStack.currentPage.tab = 1"),
+    ("33-metal-kampstatistik", "da", "metal", "MATCH:626", "app.item.pageStack.currentPage.tab = 1"),
 ]
 
 HARNESS = r"""

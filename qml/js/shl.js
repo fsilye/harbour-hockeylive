@@ -750,3 +750,53 @@ function normalizeGoalies(data, teams) {
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// Match statistics
+// ---------------------------------------------------------------------------
+
+function teamStatsUrl(gameUuid) {
+    return API_BASE + "gameday/team-stats/" + gameUuid;
+}
+
+// gameday/team-stats -> Api match statistics (totals = "period" 0)
+function matchStats(data) {
+    var out = { home: Api.statSide(), away: Api.statSide() };
+    function totals(team) {
+        var list = (team && team.statistics) || [];
+        var t = {};
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].period === 0) {
+                var st = list[i].parsedTotalStatistics || [];
+                for (var j = 0; j < st.length; j++) {
+                    t[st[j].key] = st[j].value;
+                }
+            }
+        }
+        return t;
+    }
+    var h = totals(data && data.home);
+    var a = totals(data && data.away);
+    var fo = (h.FOW || 0) + (a.FOW || 0);
+    var pairs = [[out.home, h], [out.away, a]];
+    for (var k = 0; k < 2; k++) {
+        var side = pairs[k][0];
+        var t = pairs[k][1];
+        if (t.SOG !== undefined) {
+            side.shots = t.SOG;
+        }
+        if (fo > 0) {
+            side.faceoffsWon = t.FOW || 0;
+            side.faceoffs = fo;
+        }
+        if (t.NumPP !== undefined) {
+            side.ppGoals = t.PPG || 0;
+            side.ppOpportunities = t.NumPP || 0;
+        }
+        if (t.NumSH !== undefined) {
+            side.pkGoalsAgainst = t.PPGA || 0;
+            side.pkSituations = t.NumSH || 0;
+        }
+    }
+    return out;
+}

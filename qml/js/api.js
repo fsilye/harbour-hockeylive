@@ -1077,3 +1077,102 @@ function livePhase(events) {
     }
     return p;
 }
+
+// ---------------------------------------------------------------------------
+// Match statistics (shared shape for all leagues)
+// ---------------------------------------------------------------------------
+//
+// { home: side, away: side }, side = { shots, faceoffsWon, faceoffs,
+//   ppGoals, ppOpportunities, pkGoalsAgainst, pkSituations }; a value is
+// null when the league does not record it.
+
+function statSide() {
+    return { shots: null, faceoffsWon: null, faceoffs: null, ppGoals: null,
+             ppOpportunities: null, pkGoalsAgainst: null, pkSituations: null };
+}
+
+// Penalties that give the other team a power play (not misconducts or
+// penalty shots).
+function givesPowerPlay(severity) {
+    return /^(minor|bench minor|double minor|major)/i.test(String(severity || ""));
+}
+
+// EHL: wise/.../players/statistics, wise/.../goalies/statistics,
+// icehockey/Match/Goals and icehockey/Match/Penalties of a match.
+// Shots on goal = shots faced by the other team's goalies; power plays =
+// the other team's minor/major penalties (live.hockey.no has no power play
+// count per match).
+function ehlMatchStats(players, goalies, goals, penalties, homeId, awayId) {
+    var out = { home: statSide(), away: statSide() };
+    var sides = [[out.home, homeId, awayId], [out.away, awayId, homeId]];
+    for (var s = 0; s < 2; s++) {
+        var side = sides[s][0];
+        var own = String(sides[s][1]);
+        var opp = String(sides[s][2]);
+        var shots = 0;
+        var anyGoalie = false;
+        for (var g = 0; g < (goalies || []).length; g++) {
+            if (String(goalies[g].orgId) === opp) {
+                shots += goalies[g].shots || 0;
+                anyGoalie = true;
+            }
+        }
+        side.shots = anyGoalie ? shots : null;
+        var fo = 0;
+        var won = 0;
+        for (var p = 0; p < (players || []).length; p++) {
+            if (String(players[p].orgId) === own) {
+                fo += players[p].faceOffs || 0;
+                won += (players[p].faceOffs || 0) * (players[p].faceoffs_WinPct || 0);
+            }
+        }
+        if (fo > 0) {
+            side.faceoffs = fo;
+            side.faceoffsWon = Math.round(won);
+        }
+        var ppg = 0;
+        var ppgA = 0;
+        for (var k = 0; k < (goals || []).length; k++) {
+            var gl = goals[k];
+            var pp = gl.goalTypeId === 200142 || gl.goalTypeId === 200143 || /^PP/.test(String(gl.goalType || ""));
+            if (pp && String(gl.orgId) === own) {
+                ppg++;
+            } else if (pp && String(gl.orgId) === opp) {
+                ppgA++;
+            }
+        }
+        var opps = 0;
+        var sits = 0;
+        for (var n = 0; n < (penalties || []).length; n++) {
+            if (!givesPowerPlay(penalties[n].severityType)) {
+                continue;
+            }
+            if (String(penalties[n].orgId) === opp) {
+                opps++;
+            } else if (String(penalties[n].orgId) === own) {
+                sits++;
+            }
+        }
+        side.ppGoals = ppg;
+        side.ppOpportunities = opps;
+        side.pkGoalsAgainst = ppgA;
+        side.pkSituations = sits;
+    }
+    return out;
+}
+
+// "61 %" / "–"
+function pctText(part, whole) {
+    if (part === null || part === undefined || !whole) {
+        return "–";
+    }
+    return Math.round(100 * part / whole) + " %";
+}
+
+function matchPlayersStatsUrl(tournamentId, matchId) {
+    return API_BASE + "wise/tournaments/" + tournamentId + "/matches/" + matchId + "/players/statistics";
+}
+
+function matchGoaliesStatsUrl(tournamentId, matchId) {
+    return API_BASE + "wise/tournaments/" + tournamentId + "/matches/" + matchId + "/goalies/statistics";
+}

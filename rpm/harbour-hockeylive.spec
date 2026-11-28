@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
 Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
-Version: 1.5.1
+Version: 1.6.0
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -47,6 +47,16 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.6.0
+- Match facts: a finished match has two tabs under the arena and
+  spectators - the game events (periods, goals, shootout, penalties) and
+  the statistics: home team | statistic | away team with goals, shots,
+  faceoff %, power play % and penalty kill % (with the counts), the better
+  value highlighted
+- Sources: EHL from the match's player and goalie statistics, goals and
+  penalties (power plays counted from the penalties); Liiga games/stats;
+  SHL gameday/team-stats; Metal Ligaen team stats (shots and faceoffs are
+  not recorded there)
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.5.1
 - EHL match page: periods without goals (0-0) are shown - the period list
   was built from the goals only; overtime is listed when the match went to

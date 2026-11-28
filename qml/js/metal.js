@@ -509,3 +509,38 @@ function normalizeGoalies(data, teams) {
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// Match statistics
+// ---------------------------------------------------------------------------
+
+// match detail (homeTeamStats / awayTeamStats) -> Api match statistics.
+// Shots and faceoffs are not recorded (always 0); penalty kill is derived
+// from the other team's power play, as penaltykillSuccesses is unreliable.
+function matchStats(data) {
+    var out = { home: Api.statSide(), away: Api.statSide() };
+    var d = (data && data.data) || {};
+    var h = d.homeTeamStats;
+    var a = d.awayTeamStats;
+    if (!h || !a) {
+        return out;
+    }
+    var pairs = [[out.home, h, a], [out.away, a, h]];
+    for (var k = 0; k < 2; k++) {
+        var side = pairs[k][0];
+        var t = pairs[k][1];
+        var o = pairs[k][2];
+        if (t.shotsOnGoal > 0 || o.shotsOnGoal > 0) {
+            side.shots = t.shotsOnGoal || 0;
+        }
+        if (t.faceoffsTotal > 0) {
+            side.faceoffsWon = t.faceoffsWon || 0;
+            side.faceoffs = t.faceoffsTotal;
+        }
+        side.ppGoals = t.powerplayGoals || 0;
+        side.ppOpportunities = t.powerplayOpportunities || 0;
+        side.pkGoalsAgainst = o.powerplayGoals || 0;
+        side.pkSituations = o.powerplayOpportunities || 0;
+    }
+    return out;
+}

@@ -76,7 +76,9 @@ Liiga, SHL or Metal Ligaen).
   "LIVE · Shootout") and a shootout section with one row per round: every
   attempt with the shooter and a green puck for a goal or a grey one for a
   miss (Metal Ligaen and finished EHL matches publish only the deciding
-  shot)
+  shot); when the match is finished, a **Statistics** tab shows
+  home team | statistic | away team: goals, shots, faceoff %, power play %
+  and penalty kill %
 - **Statistikk / Statistics** – points, goals, assists, penalty minutes and
   goalies (save percentage) for EHL, SHL and Metal Ligaen; points, goals, assists,
   penalty minutes and plus/minus for Liiga
@@ -207,7 +209,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.5.1-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.6.0-1.aarch64.rpm
 ```
 
 ## Build

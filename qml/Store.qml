@@ -1074,6 +1074,35 @@ QtObject {
         })
     }
 
+    // Team statistics of a match (shots, faceoffs, power play, penalty
+    // kill): cb(err, { home, away }) - see Api.statSide
+    function fetchMatchStats(matchId, cb) {
+        var m = findMatch(matchId) || {}
+        if (isLiiga) {
+            var season = m.season || seasonId
+            getAll([Liiga.statsUrl(season, matchId), Liiga.gameUrl(season, matchId)], function (err, r) {
+                cb(err, Liiga.matchStats(r[0], r[1]))
+            })
+            return
+        }
+        if (isShl) {
+            getJson(Shl.teamStatsUrl(matchId), function (err, data) {
+                cb(err, Shl.matchStats(data))
+            })
+            return
+        }
+        if (isMetal) {
+            getJson(Metal.matchUrl(matchId), function (err, data) {
+                cb(err, Metal.matchStats(data))
+            })
+            return
+        }
+        getAll([Api.matchPlayersStatsUrl(tournamentId, matchId), Api.matchGoaliesStatsUrl(tournamentId, matchId),
+                Api.goalsUrl(matchId), Api.penaltiesUrl(matchId)], function (err, r) {
+            cb(err, Api.ehlMatchStats(r[0], r[1], r[2], r[3], m.homeId, m.awayId))
+        })
+    }
+
     function selectTournament(id) {
         tournamentOverride = id
         if (settings) {

@@ -60,6 +60,75 @@ Page {
         return rows
     }
     property bool loading: false
+
+    // finished match: tabs "Game events" | "Statistics"
+    readonly property bool showTabs: !!match && match.state === "finished"
+    property int tab: 0
+    property var stats: null              // see Api.statSide
+    property bool statsLoading: false
+    property string statsError: ""
+
+    function loadStats() {
+        if (statsLoading) {
+            return
+        }
+        statsLoading = true
+        store.fetchMatchStats(matchId, function (err, s) {
+            statsLoading = false
+            statsError = err || ""
+            stats = s
+        })
+    }
+
+    onTabChanged: {
+        if (tab === 1 && !stats) {
+            loadStats()
+        }
+    }
+
+    function pct(part, whole) {
+        if (part === null || part === undefined || !whole) {
+            return "–"
+        }
+        return Math.round(100 * part / whole) + " %"
+    }
+
+    // rows of the statistics tab: { label, home, away, h, a } (h/a: numbers
+    // to compare, null when unknown)
+    readonly property var statRows: {
+        if (!stats || !match) {
+            return []
+        }
+        var h = stats.home
+        var a = stats.away
+        function pp(s) {
+            return s.ppOpportunities === null ? "–" : pct(s.ppGoals, s.ppOpportunities) +
+                   (s.ppOpportunities > 0 ? " (" + s.ppGoals + "/" + s.ppOpportunities + ")" : "")
+        }
+        function pk(s) {
+            if (s.pkSituations === null) {
+                return "–"
+            }
+            var killed = s.pkSituations - s.pkGoalsAgainst
+            return pct(killed, s.pkSituations) + (s.pkSituations > 0 ? " (" + killed + "/" + s.pkSituations + ")" : "")
+        }
+        function ratio(p, w) {
+            return p === null || !w ? null : p / w
+        }
+        return [
+            { label: store.tr("goals"), home: String(match.homeGoals), away: String(match.awayGoals),
+              h: match.homeGoals, a: match.awayGoals },
+            { label: store.tr("shots"), home: h.shots === null ? "–" : String(h.shots),
+              away: a.shots === null ? "–" : String(a.shots), h: h.shots, a: a.shots },
+            { label: store.tr("faceoffPct"), home: pct(h.faceoffsWon, h.faceoffs), away: pct(a.faceoffsWon, a.faceoffs),
+              h: ratio(h.faceoffsWon, h.faceoffs), a: ratio(a.faceoffsWon, a.faceoffs) },
+            { label: store.tr("ppPct"), home: pp(h), away: pp(a),
+              h: ratio(h.ppGoals, h.ppOpportunities), a: ratio(a.ppGoals, a.ppOpportunities) },
+            { label: store.tr("pkPct"), home: pk(h), away: pk(a),
+              h: h.pkSituations ? (h.pkSituations - h.pkGoalsAgainst) / h.pkSituations : null,
+              a: a.pkSituations ? (a.pkSituations - a.pkGoalsAgainst) / a.pkSituations : null }
+        ]
+    }
     property string error: ""
 
     function load() {
@@ -212,6 +281,174 @@ Page {
                            (page.live && page.store.liveUpdates ? (parts.length > 0 ? "\n" : "") + page.store.tr("liveAuto") : "")
                 }
             }
+
+            // --- tabs (finished match) -----------------------------------
+            Item {
+                id: tabBar
+                width: parent.width
+                height: Theme.itemSizeSmall
+                visible: page.showTabs
+
+                Repeater {
+                    model: [page.store.tr("tabEvents"), page.store.tr("statistics")]
+                    delegate: BackgroundItem {
+                        x: index * tabBar.width / 2
+                        width: tabBar.width / 2
+                        height: tabBar.height
+                        onClicked: page.tab = index
+                        Label {
+                            anchors.centerIn: parent
+                            text: modelData
+                            font.pixelSize: Theme.fontSizeMedium
+                            color: page.tab === index ? Theme.highlightColor : Theme.secondaryColor
+                        }
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            x: Theme.paddingLarge
+                            width: parent.width - 2 * Theme.paddingLarge
+                            height: Math.max(2, Theme.paddingSmall / 2)
+                            radius: height / 2
+                            color: Theme.highlightColor
+                            visible: page.tab === index
+                        }
+                    }
+                }
+            }
+
+            // --- statistics tab: home | statistic | away ------------------
+            Column {
+                width: parent.width
+                visible: page.showTabs && page.tab === 1
+                spacing: Theme.paddingSmall
+
+                // team header
+                Item {
+                    width: parent.width
+                    height: Theme.itemSizeSmall
+                    TeamLogo {
+                        id: homeLogoSmall
+                        x: Theme.horizontalPageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        store: page.store
+                        teamId: page.match ? page.match.homeId : undefined
+                        abbr: page.match ? page.match.homeAbbr : ""
+                        size: Theme.iconSizeSmallPlus
+                    }
+                    Label {
+                        anchors {
+                            left: homeLogoSmall.right
+                            leftMargin: Theme.paddingSmall
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: page.match ? page.match.homeAbbr : ""
+                        font.bold: true
+                        color: Theme.highlightColor
+                    }
+                    TeamLogo {
+                        id: awayLogoSmall
+                        anchors {
+                            right: parent.right
+                            rightMargin: Theme.horizontalPageMargin
+                            verticalCenter: parent.verticalCenter
+                        }
+                        store: page.store
+                        teamId: page.match ? page.match.awayId : undefined
+                        abbr: page.match ? page.match.awayAbbr : ""
+                        size: Theme.iconSizeSmallPlus
+                    }
+                    Label {
+                        anchors {
+                            right: awayLogoSmall.left
+                            rightMargin: Theme.paddingSmall
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: page.match ? page.match.awayAbbr : ""
+                        font.bold: true
+                        color: Theme.highlightColor
+                    }
+                }
+
+                Repeater {
+                    model: page.statRows
+                    delegate: Item {
+                        width: parent.width
+                        height: Theme.itemSizeExtraSmall
+
+                        readonly property bool homeBetter: modelData.h !== null && modelData.a !== null && modelData.h > modelData.a
+                        readonly property bool awayBetter: modelData.h !== null && modelData.a !== null && modelData.a > modelData.h
+
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: index % 2 === 0
+                            color: Theme.rgba(Theme.highlightBackgroundColor, 0.08)
+                        }
+                        Label {
+                            x: Theme.horizontalPageMargin
+                            width: parent.width * 0.3
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.home
+                            font.pixelSize: Theme.fontSizeMedium
+                            font.bold: homeBetter
+                            color: homeBetter ? Theme.highlightColor : Theme.primaryColor
+                            truncationMode: TruncationMode.Fade
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            width: parent.width * 0.36
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData.label
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.secondaryColor
+                            truncationMode: TruncationMode.Fade
+                        }
+                        Label {
+                            anchors {
+                                right: parent.right
+                                rightMargin: Theme.horizontalPageMargin
+                                verticalCenter: parent.verticalCenter
+                            }
+                            width: parent.width * 0.3
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.away
+                            font.pixelSize: Theme.fontSizeMedium
+                            font.bold: awayBetter
+                            color: awayBetter ? Theme.highlightColor : Theme.primaryColor
+                            truncationMode: TruncationMode.Fade
+                        }
+                    }
+                }
+
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    topPadding: Theme.paddingMedium
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeTiny
+                    color: Theme.secondaryColor
+                    visible: page.statRows.length > 0
+                    text: page.store.tr("statsNote") + (page.store.league === "ehl" ? "\n" + page.store.tr("statsEhlNote") : "")
+                }
+                Label {
+                    x: Theme.horizontalPageMargin
+                    visible: !page.statsLoading && page.statRows.length === 0
+                    text: page.statsError !== "" ? page.statsError : page.store.tr("noData")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.secondaryColor
+                }
+                BusyIndicator {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    size: BusyIndicatorSize.Medium
+                    running: page.statsLoading
+                    visible: running
+                }
+            }
+
+            // --- game events tab (always shown while the match runs) ------
+            Column {
+                id: events
+                width: parent.width
+                spacing: Theme.paddingMedium
+                visible: !page.showTabs || page.tab === 0
 
             // --- periods ------------------------------------------------
             SectionHeader {
@@ -467,6 +704,7 @@ Page {
                         }
                     }
                 }
+            }
             }
         }
 
