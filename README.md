@@ -5,7 +5,7 @@ The app is **a tribute to my Danish wife and our two hockey playing and loving b
 
 This is a **Sailfish OS Hockey app** currently showing information for: 
 - **[EHL](https://www.ehl.no/)** (the Norwegian Elitehockeyligaen),
-- **Liiga** (the top Finnish league),
+- **[Liiga](https://liiga.fi/)** (the top Finnish league),
 - **SHL** (Svenska Hockeyligan, the top Swedish league), and
 - **Metal Ligaen** (the top Danish league). 
 
