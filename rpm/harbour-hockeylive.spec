@@ -1,23 +1,26 @@
 Name: harbour-hockeylive
-Summary: Hockey Live - EHL og Liiga: resultattavle, tabell, terminliste og statistikk
-Version: 1.1.0
+Summary: Hockey Live - EHL, Liiga og SHL: resultattavle, tabell, terminliste og statistikk
+Version: 1.2.2
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
 Source0: %{name}-%{version}.tar.gz
 Requires: sailfishsilica-qt5 >= 0.10.9
 Requires: libsailfishapp-launcher
+# SHL team logos are SVG images
+Requires: qt5-qtsvg-plugin-imageformat-svg
 
 # pure QML app - no debuginfo, gzip payload for maximum rpm compatibility
 %define debug_package %{nil}
 %define _binary_payload w9.gzdio
 
 %description
-Hockey Live shows the Norwegian (EHL) and Finnish (Liiga) top ice hockey
-leagues: live scoreboard, standings, schedule, match details (goals,
-assists, penalties) and player statistics, with team logos. Norwegian
-Bokmål, English and Finnish. Data comes from live.hockey.no (Norges
-Ishockeyforbund) and liiga.fi. Unofficial app.
+Hockey Live shows the Norwegian (EHL), Finnish (Liiga) and Swedish (SHL)
+top ice hockey leagues: live scoreboard, standings, schedule, match details
+(goals, assists, penalties) and player statistics, with team logos.
+Norwegian Bokmål, English, Finnish and Swedish. Data comes from
+live.hockey.no (Norges Ishockeyforbund), liiga.fi and shl.se. Unofficial
+app.
 
 %prep
 %setup -q
@@ -44,6 +47,23 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.2.2
+- Fix SHL live scores showing 0-0: while a game is running, shl.se only
+  updates the play-by-play feed (schedule and game-info still say
+  pre-game), so live state and score now come from play-by-play
+- SHL: a finished game no longer falls back to "not started" while the
+  schedule lags behind
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.2.1
+- Fix missing SHL logos (Frölunda, Björklöven, Linköping, Malmö, Örebro)
+  on the phone: their colours are CSS classes in a <style> block that
+  Qt 5.6 ignores; the rules are now written onto the shapes themselves
+- SHL logos cached by 1.2.0 are fetched again
+* Sat Nov 28 2026 Frank PS <frankps@github> - 1.2.0
+- SHL (Sweden): scoreboard, standings, schedule, game details and
+  player/goalie statistics from shl.se, with team logos
+- League on cover can also be SHL; the scoreboard pull-down menu offers
+  the two other leagues
+- Swedish user interface
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.1.0
 - Liiga (Finland): scoreboard, standings, schedule, game details and player
   statistics from liiga.fi/api/v2, with team logos

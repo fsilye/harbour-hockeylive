@@ -39,6 +39,12 @@ SHOTS = [
     ("11-liiga-tilastot", "fi", "liiga", "StatsPage.qml", ""),
     ("12-liiga-asetukset", "fi", "liiga", "SettingsPage.qml", ""),
     ("13-liiga-cover", "fi", "liiga", "COVER", ""),
+    ("14-shl-resultattavla", "sv", "shl", "", ""),
+    ("15-shl-tabell", "sv", "shl", "StandingsPage.qml", ""),
+    ("16-shl-match", "sv", "shl", "MATCH", ""),
+    ("17-shl-statistik", "sv", "shl", "StatsPage.qml", ""),
+    ("18-shl-installningar", "sv", "shl", "SettingsPage.qml", ""),
+    ("19-shl-cover", "sv", "shl", "COVER", ""),
 ]
 
 HARNESS = r"""

@@ -8,9 +8,9 @@ Page {
     // follows the league chosen below
     readonly property var store: settings.store
 
-    readonly property var languages: ["auto", "nb", "en", "fi"]
-    readonly property var leagues: ["ehl", "liiga"]
-    readonly property var coverLeagues: ["app", "ehl", "liiga"]
+    readonly property var languages: ["auto", "nb", "en", "fi", "sv"]
+    readonly property var leagues: ["ehl", "liiga", "shl"]
+    readonly property var coverLeagues: ["app", "ehl", "liiga", "shl"]
 
     SilicaFlickable {
         anchors.fill: parent
@@ -30,6 +30,7 @@ Page {
                 menu: ContextMenu {
                     MenuItem { text: page.settings.tr("leagueEhl") }
                     MenuItem { text: page.settings.tr("leagueLiiga") }
+                    MenuItem { text: page.settings.tr("leagueShl") }
                 }
                 onCurrentIndexChanged: page.settings.setLeague(page.leagues[currentIndex])
             }
@@ -43,6 +44,7 @@ Page {
                     MenuItem { text: page.settings.tr("coverSame") }
                     MenuItem { text: page.settings.tr("leagueEhl") }
                     MenuItem { text: page.settings.tr("leagueLiiga") }
+                    MenuItem { text: page.settings.tr("leagueShl") }
                 }
                 onCurrentIndexChanged: {
                     var v = page.coverLeagues[currentIndex]
@@ -62,6 +64,7 @@ Page {
                     MenuItem { text: page.settings.tr("langNb") }
                     MenuItem { text: page.settings.tr("langEn") }
                     MenuItem { text: page.settings.tr("langFi") }
+                    MenuItem { text: page.settings.tr("langSv") }
                 }
                 onCurrentIndexChanged: {
                     var v = page.languages[currentIndex]
@@ -138,7 +141,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryColor
-                text: page.settings.tr("dataSource") + "\n" + page.settings.tr("dataSourceLiiga") + "\n\n" +
+                text: page.settings.tr("dataSource") + "\n" + page.settings.tr("dataSourceLiiga") + "\n" +
+                      page.settings.tr("dataSourceShl") + "\n\n" +
                       page.settings.tr("logosNote") + "\n\n" +
                       page.store.tournamentName + " " + page.store.seasonName + "  ·  " +
                       page.settings.tr("updated", page.store.lastUpdated || page.settings.tr("never"))

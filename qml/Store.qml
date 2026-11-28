@@ -1,24 +1,26 @@
 import QtQuick 2.6
 import "js/api.js" as Api
 import "js/liiga.js" as Liiga
+import "js/shl.js" as Shl
 import "js/i18n.js" as I18n
 
 // Data store for one league: cache, network access and live polling.
-// There is one instance per league (EHL, Liiga); settings and the local
+// There is one instance per league (EHL, Liiga, SHL); settings and the local
 // database are shared through `settings`. Pages get a store as a property
 // and only read it / call its methods.
 QtObject {
     id: store
 
     property QtObject settings: null
-    property string league: "ehl"             // "ehl" | "liiga"
+    property string league: "ehl"             // "ehl" | "liiga" | "shl"
 
     // --- derived from the shared settings ---
     readonly property string lang: settings ? settings.lang : "en"
     readonly property bool liveUpdates: settings ? settings.liveUpdates : true
     readonly property int liveInterval: settings ? settings.liveInterval : 30
     readonly property bool isLiiga: league === "liiga"
-    readonly property string leagueName: isLiiga ? "Liiga" : "EHL"
+    readonly property bool isShl: league === "shl"
+    readonly property string leagueName: isLiiga ? "Liiga" : (isShl ? "SHL" : "EHL")
     // statistics categories offered by the league's data source
     readonly property var statCategories: isLiiga ? ["points", "goals", "assists", "pim", "plusMinus"]
                                                   : ["points", "goals", "assists", "pim", "goalies"]
@@ -28,6 +30,7 @@ QtObject {
 
     // --- session state ---
     property int seasonId: 0                  // EHL season id / Liiga season year
+    property string ssgtUuid: ""              // SHL: season + series + regular season
     property string seasonName: ""
     property int tournamentId: 0
     property string tournamentName: leagueName
@@ -52,8 +55,12 @@ QtObject {
     property bool initialized: false
     property bool loadedOnce: false           // refreshed at least once this session
 
-    readonly property string cacheKey: isLiiga ? "cache_liiga" : "cache"
-    readonly property string logosKey: isLiiga ? "logos_liiga" : "logos"
+    // EHL keeps the keys of version 1.0
+    readonly property string cacheKey: league === "ehl" ? "cache" : "cache_" + league
+    // SHL: "_2" since 1.2.1 - logos cached by 1.2.0 were cleaned without the
+    // Qt 5.6 CSS fix (see Shl.cleanSvg) and must be fetched again
+    readonly property string logosKey: league === "ehl" ? "logos"
+                                       : (league === "shl" ? "logos_shl_2" : "logos_" + league)
 
     // ------------------------------------------------------------------
     // translations
@@ -117,7 +124,7 @@ QtObject {
             return
         }
         settings.writeKv(cacheKey, JSON.stringify({
-            seasonId: seasonId, seasonName: seasonName,
+            seasonId: seasonId, seasonName: seasonName, ssgtUuid: ssgtUuid,
             tournamentId: tournamentId, tournamentName: tournamentName,
             tournaments: tournaments, teams: teams, standings: standings,
             matches: matches, players: players, goalies: goalies,
@@ -130,6 +137,7 @@ QtObject {
         if (c) {
             seasonId = c.seasonId || 0
             seasonName = c.seasonName || ""
+            ssgtUuid = c.ssgtUuid || ""
             tournamentId = c.tournamentId || 0
             tournamentName = c.tournamentName || leagueName
             tournaments = c.tournaments || []
@@ -218,6 +226,12 @@ QtObject {
         now = new Date()
         if (isLiiga) {
             refreshLiiga(0, function (err) {
+                finish(err, cb)
+            })
+            return
+        }
+        if (isShl) {
+            refreshShl(function (err) {
                 finish(err, cb)
             })
             return
@@ -358,13 +372,113 @@ QtObject {
         })
     }
 
-    // label function for Liiga.normalizeDetail
+    // --- SHL (www.shl.se/api) ------------------------------------------
+
+    // The site's default season, then regular season + playoff schedule,
+    // standings and player / goalie statistics.
+    function refreshShl(cb) {
+        getJson(Shl.filterUrl(), function (err, filter) {
+            var sel = Shl.pickSeason(filter)
+            if (!sel) {
+                cb(err || tr("noSeason"))
+                return
+            }
+            var urls = [Shl.scheduleUrl(sel.seasonUuid, sel.seriesUuid, sel.regularUuid)]
+            if (sel.playoffUuid) {
+                urls.push(Shl.scheduleUrl(sel.seasonUuid, sel.seriesUuid, sel.playoffUuid))
+            }
+            getAll(urls, function (err2, sched) {
+                var regular = sched[0]
+                if (!regular || !regular.gameInfo) {
+                    cb(err2 || tr("noSeason"))
+                    return
+                }
+                var ssgt = regular.ssgtUuid || (filter && filter.ssgtUuid) || ""
+                getAll([Shl.standingsUrl(ssgt), Shl.playersUrl(ssgt), Shl.goaliesUrl(ssgt)], function (err3, r) {
+                    var t = Shl.teamMap(r[0], regular)
+                    seasonId = parseInt(sel.seasonName, 10) || 1
+                    seasonName = sel.seasonName
+                    ssgtUuid = ssgt
+                    tournamentId = seasonId
+                    tournamentName = "SHL"
+                    tournaments = []
+                    teams = t
+                    fetchShlLogos(Shl.logoMap(t))
+                    if (r[0]) {
+                        standings = Shl.normalizeStandings(r[0], t)
+                    }
+                    setMatches(Shl.mergeKnown(Shl.normalizeGames([{ data: regular, phase: "regularSeason" },
+                                                                  { data: sched[1], phase: "playoffs" }], t),
+                                              matches))
+                    Api.refreshStates(matches, now)
+                    if (r[1]) {
+                        players = Shl.normalizePlayers(r[1], t)
+                    }
+                    if (r[2]) {
+                        goalies = Shl.normalizeGoalies(r[2], t)
+                    }
+                    refreshLiveScores()
+                    cb(err2 || err3)
+                })
+            })
+        })
+    }
+
+    // SHL logos: SVG fetched as text, cleaned and stored as data: URIs
+    // (see Shl.svgDataUri); only teams without a cached logo are fetched.
+    function fetchShlLogos(urls) {
+        var ids = []
+        for (var id in urls) {
+            if (urls.hasOwnProperty(id) && String(logos[id] || "").indexOf("data:") !== 0) {
+                ids.push(id)
+            }
+        }
+        if (ids.length === 0) {
+            return
+        }
+        var left = ids.length
+        var found = {}
+        ids.forEach(function (tid) {
+            var xhr = new XMLHttpRequest()
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState !== 4) {
+                    return
+                }
+                if (xhr.status === 200) {
+                    var uri = Shl.svgDataUri(xhr.responseText, Qt.btoa)
+                    if (uri) {
+                        found[tid] = uri
+                    }
+                }
+                if (--left === 0) {
+                    var merged = {}
+                    var k
+                    for (k in logos) {
+                        if (logos.hasOwnProperty(k)) {
+                            merged[k] = logos[k]
+                        }
+                    }
+                    for (k in found) {
+                        if (found.hasOwnProperty(k)) {
+                            merged[k] = found[k]
+                        }
+                    }
+                    logos = merged
+                    settings.writeKv(logosKey, JSON.stringify(merged))
+                }
+            }
+            xhr.open("GET", urls[tid], true)
+            xhr.send()
+        })
+    }
+
+    // label function for Liiga/Shl.normalizeDetail
     function liigaLabel(key, n) {
         return n !== undefined ? tr(key, n) : tr(key)
     }
 
-    // Apply a live game's state/score from its detail to the match list.
-    function applyLiigaUpdate(matchId, u) {
+    // Apply a live game's state/score (Liiga detail / SHL game-info) to the match list.
+    function applyUpdate(matchId, u) {
         var changed = false
         for (var i = 0; i < matches.length; i++) {
             var m = matches[i]
@@ -409,9 +523,9 @@ QtObject {
     // EHL logos for all teams in one request; cached locally, re-fetched
     // only for teams that do not have one yet. Some teams have no logo of
     // their own, so the club (parent organisation) logo is used as fallback.
-    // (Liiga logos are image URLs that come with the standings.)
+    // (Liiga and SHL logos are image URLs that come with the standings.)
     function fetchLogos() {
-        if (isLiiga) {
+        if (league !== "ehl") {
             return
         }
         var missing = []
@@ -511,6 +625,21 @@ QtObject {
             })
             return
         }
+        if (isShl) {
+            getJson(Shl.standingsUrl(ssgtUuid), function (err, data) {
+                if (data) {
+                    standings = Shl.normalizeStandings(data, teams)
+                }
+                refreshLiveScores(function () {
+                    if (!err) {
+                        lastUpdated = Qt.formatTime(new Date(), "hh:mm")
+                        saveCache()
+                    }
+                    updated()
+                })
+            })
+            return
+        }
         getAll([Api.matchesUrl(tid), Api.standingsUrl(tid)], function (err, r) {
             if (tid !== tournamentId) {
                 return
@@ -539,6 +668,38 @@ QtObject {
             }
             return
         }
+        if (isShl) {
+            // play-by-play is the only live source (see Shl.liveUpdate);
+            // game-info confirms the final result
+            var urls = []
+            ids.forEach(function (id) {
+                urls.push(Shl.playByPlayUrl(id))
+                urls.push(Shl.gameInfoUrl(id))
+            })
+            getAll(urls, function (err, r) {
+                var scores = {}
+                var changed = false
+                for (var i = 0; i < ids.length; i++) {
+                    var events = r[2 * i]
+                    var info = r[2 * i + 1]
+                    if (events || info) {
+                        var u = Shl.liveUpdate(events, info)
+                        changed = applyUpdate(ids[i], u) || changed
+                        if (u.state !== "scheduled") {
+                            scores[ids[i]] = { home: u.homeGoals, away: u.awayGoals }
+                        }
+                    }
+                }
+                liveScores = scores
+                if (changed) {
+                    matches = matches.slice()
+                }
+                if (done) {
+                    done()
+                }
+            })
+            return
+        }
         if (isLiiga) {
             var season = seasonId
             getAll(ids.map(function (id) { return Liiga.gameUrl(season, id) }), function (err, r) {
@@ -547,7 +708,7 @@ QtObject {
                 for (var i = 0; i < ids.length; i++) {
                     if (r[i] && r[i].game) {
                         var d = Liiga.normalizeDetail(r[i], teams, liigaLabel)
-                        changed = applyLiigaUpdate(ids[i], d.update) || changed
+                        changed = applyUpdate(ids[i], d.update) || changed
                         if (d.update.state !== "scheduled") {
                             scores[ids[i]] = { home: d.update.homeGoals, away: d.update.awayGoals }
                         }
@@ -609,6 +770,29 @@ QtObject {
     }
 
     function fetchMatchDetail(matchId, cb) {
+        if (isShl) {
+            getAll([Shl.playByPlayUrl(matchId), Shl.gameInfoUrl(matchId)], function (err, r) {
+                var m = findMatch(matchId) || {}
+                if (r[0] || (r[1] && r[1].gameInfo)) {
+                    var u = Shl.liveUpdate(r[0], r[1])
+                    if (applyUpdate(matchId, u)) {
+                        matches = matches.slice()
+                    }
+                    if (u.state === "live") {
+                        var s = {}
+                        for (var k in liveScores) {
+                            if (liveScores.hasOwnProperty(k)) {
+                                s[k] = liveScores[k]
+                            }
+                        }
+                        s[matchId] = { home: u.homeGoals, away: u.awayGoals }
+                        liveScores = s
+                    }
+                }
+                cb(err, Shl.normalizeDetail(r[0] || [], m, liigaLabel))
+            })
+            return
+        }
         if (isLiiga) {
             var m = findMatch(matchId)
             var season = m && m.season ? m.season : seasonId
@@ -618,7 +802,7 @@ QtObject {
                     return
                 }
                 var d = Liiga.normalizeDetail(data, teams, liigaLabel)
-                if (applyLiigaUpdate(matchId, d.update)) {
+                if (applyUpdate(matchId, d.update)) {
                     if (d.update.state === "live") {
                         var s = {}
                         for (var k in liveScores) {

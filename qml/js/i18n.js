@@ -1,6 +1,7 @@
 .pragma library
 
-// UI strings in Norwegian Bokmål (nb), English (en) and Finnish (fi).
+// UI strings in Norwegian Bokmål (nb), English (en), Finnish (fi) and
+// Swedish (sv).
 // Plain JS tables instead of Qt .qm files: the app is QML-only (no
 // compiled binary), and this allows switching language at runtime from
 // Settings without restarting.
@@ -74,6 +75,9 @@ var STRINGS = {
         langNb: "Norsk bokmål",
         langEn: "English",
         langFi: "Suomi",
+        langSv: "Svenska",
+        leagueShl: "SHL (Sverige)",
+        dataSourceShl: "Data fra shl.se (Svenska Hockeyligan). Appen er uoffisiell og ikke tilknyttet SHL.",
         league: "Liga",
         leagueEhl: "EHL (Norge)",
         leagueLiiga: "Liiga (Finland)",
@@ -173,6 +177,9 @@ var STRINGS = {
         langNb: "Norsk bokmål",
         langEn: "English",
         langFi: "Suomi",
+        langSv: "Svenska",
+        leagueShl: "SHL (Sweden)",
+        dataSourceShl: "Data from shl.se (Svenska Hockeyligan). This app is unofficial and not affiliated with SHL.",
         league: "League",
         leagueEhl: "EHL (Norway)",
         leagueLiiga: "Liiga (Finland)",
@@ -272,6 +279,9 @@ var STRINGS = {
         langNb: "Norsk bokmål",
         langEn: "English",
         langFi: "Suomi",
+        langSv: "Svenska",
+        leagueShl: "SHL (Ruotsi)",
+        dataSourceShl: "Tiedot: shl.se (Svenska Hockeyligan). Sovellus on epävirallinen, eikä se liity SHL:ään.",
         league: "Sarja",
         leagueEhl: "EHL (Norja)",
         leagueLiiga: "Liiga (Suomi)",
@@ -302,18 +312,124 @@ var STRINGS = {
         logosNote: "Joukkueiden logot haetaan samasta lähteestä ja näytetään, kun ne ovat saatavilla.",
         weekdays: ["sunnuntai", "maanantai", "tiistai", "keskiviikko", "torstai", "perjantai", "lauantai"],
         months: ["tammikuuta", "helmikuuta", "maaliskuuta", "huhtikuuta", "toukokuuta", "kesäkuuta", "heinäkuuta", "elokuuta", "syyskuuta", "lokakuuta", "marraskuuta", "joulukuuta"]
+    },
+    sv: {
+        appName: "Hockey Live",
+        scoreboard: "Resultattavla",
+        standings: "Tabell",
+        schedule: "Spelschema",
+        statistics: "Statistik",
+        settings: "Inställningar",
+        about: "Om",
+        refresh: "Uppdatera",
+        updating: "Uppdaterar…",
+        updated: "Uppdaterad %1",
+        never: "aldrig",
+        today: "Idag",
+        yesterday: "Igår",
+        tomorrow: "Imorgon",
+        live: "LIVE",
+        final: "Slut",
+        noMatchesDay: "Inga matcher denna dag",
+        noData: "Inga data ännu",
+        pullToRefresh: "Dra ned för att uppdatera",
+        networkError: "Nätverksfel",
+        httpError: "HTTP-fel %1",
+        noSeason: "Ingen aktiv säsong hittades",
+        noTournament: "EHL hittades inte i säsongen %1",
+        team: "Lag",
+        colPlayed: "GP",
+        colWins: "V",
+        colOtWins: "ÖV",
+        colOtLosses: "ÖF",
+        colLosses: "F",
+        colDiff: "+/-",
+        colPoints: "P",
+        legendStandings: "GP matcher · V vinster · ÖV vinster efter förlängning/straffar · ÖF förluster efter förlängning/straffar · F förluster · P poäng",
+        points: "Poäng",
+        goals: "Mål",
+        assists: "Assist",
+        pim: "Utvisningsminuter",
+        goalies: "Målvakter",
+        savePct: "Räddn.%",
+        gaa: "GAA",
+        games: "Matcher",
+        gamesShort: "%1 m",
+        category: "Kategori",
+        goalsAssists: "%1 M, %2 A",
+        goalieLine: "%1 m · %2 GAA · %3 räddn.",
+        round: "Omgång",
+        arena: "Arena",
+        spectators: "%1 åskådare",
+        periods: "Perioder",
+        goalsHeader: "Mål",
+        penalties: "Utvisningar",
+        noGoals: "Inga mål registrerade",
+        assistBy: "Assist: %1",
+        unassisted: "Utan assist",
+        emptyNet: "tom kasse",
+        penaltyShot: "straffslag",
+        gwg: "matchvinnande",
+        liveAuto: "Uppdateras automatiskt",
+        startsAt: "Börjar kl. %1",
+        upcoming: "Kommande",
+        results: "Resultat",
+        allMatches: "Alla matcher",
+        jumpToNext: "Gå till nästa match",
+        language: "Språk",
+        langAuto: "Automatiskt (systemspråk)",
+        langNb: "Norsk bokmål",
+        langEn: "English",
+        langFi: "Suomi",
+        langSv: "Svenska",
+        league: "Liga",
+        leagueEhl: "EHL (Norge)",
+        leagueLiiga: "Liiga (Finland)",
+        leagueShl: "SHL (Sverige)",
+        coverLeague: "Liga på omslaget",
+        coverSame: "Samma som i appen",
+        coverDesc: "Vilka matcher och vilken tabell som visas när appen är minimerad",
+        switchLeague: "Visa %1",
+        regularSeason: "Grundserie",
+        playoffs: "Slutspel",
+        qualification: "Kvalspel",
+        periodN: "Period %1",
+        overtime: "Förlängning",
+        shootout: "Straffläggning",
+        ppGoal: "powerplay",
+        shGoal: "boxplay",
+        minutes: "%1 min",
+        otShort: "efter förl.",
+        soShort: "efter str.",
+        plusMinus: "Plus/minus",
+        liveUpdates: "Live-uppdatering",
+        liveUpdatesDesc: "Hämtar nya resultat medan appen är öppen och matcher spelas",
+        interval: "Uppdateringsintervall",
+        seconds: "%1 s",
+        tournament: "Turnering",
+        season: "Säsong",
+        dataSource: "Data från live.hockey.no (Norges Ishockeyforbund). Appen är inofficiell och inte knuten till NIHF.",
+        dataSourceLiiga: "Data från liiga.fi (Liiga Oy). Appen är inofficiell och inte knuten till Liiga.",
+        dataSourceShl: "Data från shl.se (Svenska Hockeyligan). Appen är inofficiell och inte knuten till SHL.",
+        logosNote: "Lagens logotyper hämtas från samma källa och visas när de finns.",
+        weekdays: ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"],
+        months: ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
     }
 };
 
 // Norwegian (nb, nn, no) system locales get Bokmål, Finnish ones Finnish,
+// Swedish ones Swedish,
 // everything else English.
 function resolve(setting, systemLocale) {
-    if (setting === "nb" || setting === "en" || setting === "fi") {
+    if (setting === "nb" || setting === "en" || setting === "fi" || setting === "sv") {
         return setting;
     }
     var l = String(systemLocale || "").toLowerCase();
     if (l.indexOf("fi") === 0) {
         return "fi";
+    }
+    if (l.indexOf("sv") === 0) {
+        return "sv";
     }
     return (l.indexOf("nb") === 0 || l.indexOf("nn") === 0 || l.indexOf("no") === 0) ? "nb" : "en";
 }
@@ -364,6 +480,9 @@ function longDate(lang, d) {
     var months = t(lang, "months");
     if (lang === "nb" || lang === "fi") {
         return d.getDate() + ". " + months[d.getMonth()];
+    }
+    if (lang === "sv") {
+        return d.getDate() + " " + months[d.getMonth()];
     }
     return months[d.getMonth()] + " " + d.getDate();
 }

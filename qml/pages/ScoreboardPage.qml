@@ -11,7 +11,8 @@ Page {
     property var settings
     property string day: ""
 
-    readonly property string otherLeague: settings && settings.league === "liiga" ? "ehl" : "liiga"
+    // the leagues offered in the pull-down menu
+    readonly property var otherLeagues: settings ? settings.leagues.filter(function (l) { return l !== settings.league }) : []
 
     readonly property var days: store.days
     readonly property int dayIndex: days.indexOf(day)
@@ -54,9 +55,12 @@ Page {
                 text: page.store.tr("settings")
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"), { settings: page.settings })
             }
-            MenuItem {
-                text: page.store.tr("switchLeague", page.settings.leagueName(page.otherLeague))
-                onClicked: page.settings.setLeague(page.otherLeague)
+            Repeater {
+                model: page.otherLeagues
+                MenuItem {
+                    text: page.store.tr("switchLeague", page.settings.leagueName(modelData))
+                    onClicked: page.settings.setLeague(modelData)
+                }
             }
             MenuItem {
                 text: page.store.tr("statistics")
