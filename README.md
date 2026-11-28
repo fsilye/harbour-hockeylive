@@ -1,7 +1,7 @@
 # Hockey Live
 <img src="https://github.com/fsilye/harbour-hockeylive/blob/main/icons/172x172/harbour-hockeylive.png" alt="Hockey Live-app ikon" align="right" width="172" />
 
-The app is **a tribute to my Danish wife and our two hockey playing and loving boys!** I hope they will play this wonderful sport for many years.
+The app is **a tribute to my Danish wife and our two hockey playing and loving boys!** I hope the boys will play this wonderful sport for many years.
 
 This is a **Sailfish OS Hockey app** currently showing information for: 
 - **[EHL](https://www.ehl.no/)** (the Norwegian Elitehockeyligaen),
