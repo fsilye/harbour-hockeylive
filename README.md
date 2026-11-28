@@ -7,6 +7,8 @@ A Sailfish OS Hockey app currently showing information for **EHL** (the Norwegia
 The app is coded with **Claude Code**. It is written as Pure QML (Silica) app, launched with `sailfish-qml`,
 built for the Jolla Phone (Sailfish OS 5.x, aarch64).
 
+Comes with Norwegian bokmål, Finish and English language support.
+
 ## Some Screenshots
 
 | Resultattavle | Tabell | Statistics (English) |
