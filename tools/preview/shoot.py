@@ -63,6 +63,9 @@ SHOTS = [
     ("33-metal-kampstatistik", "da", "metal", "MATCH:626", "app.item.pageStack.currentPage.tab = 1"),
     # cover arrow forward: from Liiga (same as the app) to SHL
     ("34-cover-pil-fram", "nb", "liiga", "COVER", "root.coverItem.step(1); root.coverItem.store = app.item.coverStore"),
+    # opened from the cover: SHL standings / the favorites page
+    ("35-fra-cover-tabell", "nb", "liiga", "", "settings.stepCoverView(1); app.item.coverActive = true; app.item.applicationActive = false; app.item.applicationActive = true"),
+    ("36-fra-cover-favoritter", "nb", "liiga", "", "settings.coverLeague = 'favorites'; app.item.coverActive = true; app.item.applicationActive = false; app.item.applicationActive = true"),
 ]
 
 HARNESS = r"""

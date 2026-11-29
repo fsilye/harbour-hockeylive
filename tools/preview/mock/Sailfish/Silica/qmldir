@@ -27,3 +27,4 @@ PageStatus 1.0 PageStatus.qml
 BusyIndicatorSize 1.0 BusyIndicatorSize.qml
 singleton PreviewStack 1.0 PreviewStack.qml
 Cover 1.0 Cover.qml
+PageStackAction 1.0 PageStackAction.qml

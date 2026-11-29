@@ -47,13 +47,18 @@ Item {
             pages = pages.concat([p])
             return p
         }
-        function pop() {
-            if (pages.length < 2) return
-            var p = pages[pages.length - 1]
-            pages = pages.slice(0, pages.length - 1)
-            p.destroy()
-            pages[pages.length - 1].visible = true
-            pages[pages.length - 1].status = 2
+        readonly property int depth: pages.length
+        readonly property bool busy: false
+        // pop(): the top page; pop(page): down to that page
+        function pop(page) {
+            do {
+                if (pages.length < 2) return
+                var p = pages[pages.length - 1]
+                pages = pages.slice(0, pages.length - 1)
+                p.destroy()
+                pages[pages.length - 1].visible = true
+                pages[pages.length - 1].status = 2
+            } while (page && pages[pages.length - 1] !== page)
         }
     }
 

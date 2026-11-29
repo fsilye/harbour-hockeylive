@@ -99,7 +99,8 @@ button.
   **My favorite teams** - the running and next matches of your favorite
   teams across all leagues; the arrow next to the refresh button switches
   between the leagues and the favorites, starting at
-  **Settings > Default cover view**
+  **Settings > Default cover view**. Tapping the cover opens the app on the same
+  view: the favorites page, the league's standings or today's matches
 
 ## Data sources
 
@@ -213,7 +214,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.7.1-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.8.1-1.aarch64.rpm
 ```
 
 ## Build

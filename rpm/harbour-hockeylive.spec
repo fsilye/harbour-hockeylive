@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
 Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
-Version: 1.7.1
+Version: 1.8.1
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -47,6 +47,17 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sun Nov 29 2026 Frank PS <frankps@github> - 1.8.1
+- Fix opening the app from the cover: the scoreboard page is referenced
+  by id (not "this", undefined in Qt 5.6 handlers), any visible cover
+  counts regardless of the order of the cover and window activation
+  events, and the page is opened once the page stack is idle
+- Log lines "HockeyLive: cover status ..." and "HockeyLive: opened from
+  cover ..." for troubleshooting
+* Sun Nov 29 2026 Frank PS <frankps@github> - 1.8.0
+- Opening the app from the cover shows what the cover showed: the
+  favorites page, the standings of the cover's league, or the scoreboard
+  of that league at today's matches (the app switches to that league)
 * Sun Nov 29 2026 Frank PS <frankps@github> - 1.7.1
 - Cover: the refresh button is back, next to a forward arrow that steps
   through the leagues and the favorite teams (the back arrow is gone)
