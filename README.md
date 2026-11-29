@@ -1,18 +1,18 @@
 # Hockey Live
+<img src="https://github.com/fsilye/harbour-hockeylive/blob/main/icons/172x172/harbour-hockeylive.png" alt="Hockey Live-app ikon" align="right" width="172" />
 
-**The app is a tribute to my Danish wife and our two hockey playing and loving boys!** I hope they will play this wonderful sport for many years.
+The app is **a tribute to my Danish wife and our two hockey playing and loving boys!** I hope the boys will play this wonderful sport for many years.
 
-This is a Sailfish OS Hockey app currently showing information for: 
-- **EHL** (the Norwegian Elitehockeyligaen),
-- **Liiga** (the top Finnish league),
-- **SHL** (Svenska Hockeyligan, the top Swedish league), and
-- **Metal Ligaen** (the top Danish league). 
+This is a **Sailfish OS Hockey app** currently showing information for: 
+- **[EHL](https://www.ehl.no/)** (the Norwegian Elitehockeyligaen),
+- **[Liiga](https://liiga.fi/)** (the top Finnish league),
+- **[SHL](https://www.shl.se/)** (Svenska Hockeyligan, the top Swedish league), and
+- **[Metal Ligaen](https://metalligaen.dk/)** (the top Danish league). 
 
-The app is coded with **Claude Code**. 
+The Hockey app is ment for the **Nordic countries** and I have added language support for Norwegian bokmål, Finnish, Swedish, Danish and English.
 
-Focus is getting the native feeling when it comes to presenting the data. To achieve that, I have been using the following skill set: ilpianista/sailfishos-skills. The app has been written as a Pure QML (Silica) app, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new Jolla Phone 2026 (Sailfish OS 5.x, aarch64).
+The app is coded with **Claude Code**. The focus has been on getting the **native feeling** when it comes to presenting the data. To achieve that, I have been using the following skill set: *ilpianista/sailfishos-skill*s. The app has been written as a **Pure QML (Silica) app**, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new **Jolla Phone 2026 (Sailfish OS 5.x, aarch64)**.
 
-I'll add language support as I add more national leagues. Current version comes with Norwegian bokmål, Finnish, Swedish, Danish and English language support.
 
 ## Some Screenshots
 
