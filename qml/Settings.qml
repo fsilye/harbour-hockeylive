@@ -21,8 +21,27 @@ QtObject {
     readonly property var leagues: ["ehl", "liiga", "shl", "metal"]
 
     readonly property string lang: I18n.resolve(languageSetting, Qt.locale().name)
-    readonly property bool coverFavorites: coverLeague === "favorites"
-    readonly property string effectiveCoverLeague: (coverLeague === "app" || coverFavorites) ? league : coverLeague
+    // Cover view: starts at the default view chosen in Settings
+    // (coverLeague) and is changed with the arrows on the cover; it is not
+    // saved. "" = the default view.
+    readonly property var coverViews: ["ehl", "liiga", "shl", "metal", "favorites"]
+    property string coverViewOverride: ""
+    readonly property string coverDefaultView: coverLeague === "app" ? league : coverLeague
+    readonly property string coverView: coverViewOverride !== "" ? coverViewOverride : coverDefaultView
+    readonly property bool coverFavorites: coverView === "favorites"
+    readonly property string effectiveCoverLeague: coverFavorites ? league : coverView
+
+    // step = -1 (back) or 1 (forward) through the leagues and the favorites
+    function stepCoverView(step) {
+        var i = coverViews.indexOf(coverView)
+        var n = coverViews.length
+        coverViewOverride = coverViews[((i < 0 ? 0 : i) + step + n) % n]
+    }
+
+    // a new default (or, for "same as the app", a new app league) starts
+    // the cover at the default view again
+    onCoverLeagueChanged: coverViewOverride = ""
+    onLeagueChanged: if (coverLeague === "app") coverViewOverride = ""
 
     // set by the main window
     property QtObject ehlStore: null

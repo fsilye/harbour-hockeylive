@@ -1,6 +1,6 @@
 Name: harbour-hockeylive
 Summary: Hockey Live - EHL, Liiga, SHL og Metal Ligaen: resultattavle, tabell, terminliste og statistikk
-Version: 1.6.0
+Version: 1.7.1
 Release: 1
 License: MIT
 URL: https://github.com/frankps/harbour-hockeylive
@@ -47,6 +47,16 @@ find %{buildroot}/usr/share/%{name} -type f -exec chmod 644 {} +
 /usr/share/%{name}
 
 %changelog
+* Sun Nov 29 2026 Frank PS <frankps@github> - 1.7.1
+- Cover: the refresh button is back, next to a forward arrow that steps
+  through the leagues and the favorite teams (the back arrow is gone)
+* Sun Nov 29 2026 Frank PS <frankps@github> - 1.7.0
+- Cover: back and forward arrows step through the leagues (EHL, Liiga,
+  SHL, Metal Ligaen) and the favorite teams; the new view is refreshed
+  right away. Sailfish OS shows at most two cover actions, so the arrows
+  replace the refresh button - live scores still update on their own
+- Settings: "League on cover" is now "Default cover view", the view the
+  cover starts at
 * Sat Nov 28 2026 Frank PS <frankps@github> - 1.6.0
 - Match facts: a finished match has two tabs under the arena and
   spectators - the game events (periods, goals, shootout, penalties) and

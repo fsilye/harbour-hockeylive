@@ -3,7 +3,8 @@ import Sailfish.Silica 1.0
 import "../js/api.js" as Api
 import "../js/favorites.js" as Fav
 
-// Cover, depending on Settings > League on cover:
+// Cover, starting at Settings > Default cover view; the arrow steps through
+// the leagues and the favorites:
 // - a league: today's matches with (live) scores, the top of the table
 //   when there are none
 // - favorite teams: their running and next matches across all leagues
@@ -165,19 +166,33 @@ CoverBackground {
         }
     }
 
+    // Sailfish OS shows at most two cover actions: refresh, and forward
+    // through the leagues and the favorites. A new view fetches fresh data,
+    // and live scores keep updating on their own while the cover is visible.
+    function refreshView() {
+        if (favoritesMode) {
+            var stores = settings.favoriteStores()
+            for (var i = 0; i < stores.length; i++) {
+                stores[i].refreshAll()
+            }
+        } else {
+            store.refreshAll()
+        }
+    }
+
+    function step(dir) {
+        settings.stepCoverView(dir)
+        refreshView()
+    }
+
     CoverActionList {
         CoverAction {
             iconSource: "image://theme/icon-cover-refresh"
-            onTriggered: {
-                if (cover.favoritesMode) {
-                    var stores = cover.settings.favoriteStores()
-                    for (var i = 0; i < stores.length; i++) {
-                        stores[i].refreshAll()
-                    }
-                } else {
-                    cover.store.refreshAll()
-                }
-            }
+            onTriggered: cover.refreshView()
+        }
+        CoverAction {
+            iconSource: "image://theme/icon-cover-next"
+            onTriggered: cover.step(1)
         }
     }
 }

@@ -61,6 +61,8 @@ SHOTS = [
     ("31-liiga-tilastot-ottelu", "fi", "liiga", "MATCH:2701274", "app.item.pageStack.currentPage.tab = 1"),
     ("32-shl-matchstatistik", "sv", "shl", "MATCH:mcz9uhgh1f", "app.item.pageStack.currentPage.tab = 1"),
     ("33-metal-kampstatistik", "da", "metal", "MATCH:626", "app.item.pageStack.currentPage.tab = 1"),
+    # cover arrow forward: from Liiga (same as the app) to SHL
+    ("34-cover-pil-fram", "nb", "liiga", "COVER", "root.coverItem.step(1); root.coverItem.store = app.item.coverStore"),
 ]
 
 HARNESS = r"""

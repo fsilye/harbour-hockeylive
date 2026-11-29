@@ -60,9 +60,11 @@ I'll add language support as I add more national leagues. Current version comes 
 
 Everything below is available for all four leagues. Choose the league
 under **Settings > League** (or with "Show …" for the other leagues in the
-pull-down menu of the scoreboard), and separately which league the
-**cover** shows (**Settings > League on cover**: same as the app, EHL,
-Liiga, SHL or Metal Ligaen).
+pull-down menu of the scoreboard), and separately what the **cover**
+shows first (**Settings > Default cover view**: same as the app, EHL,
+Liiga, SHL, Metal Ligaen or your favorite teams). The arrow on the cover
+steps forward through the leagues and the favorites, next to the refresh
+button.
 
 - **Scoreboard** – the matches of a match day with live
   scores (today by default, arrows step between match days)
@@ -94,8 +96,10 @@ Liiga, SHL or Metal Ligaen).
   refresh manually
 - **Cover** with a puck flying towards you as translucent background:
   today's matches or the top of the table of the chosen league, or - with
-  **Settings > League on cover > My favorite teams** - the running and next
-  matches of your favorite teams across all leagues
+  **My favorite teams** - the running and next matches of your favorite
+  teams across all leagues; the arrow next to the refresh button switches
+  between the leagues and the favorites, starting at
+  **Settings > Default cover view**
 
 ## Data sources
 
@@ -209,7 +213,7 @@ Download `harbour-hockeylive-<version>-1.aarch64.rpm` from
 [Releases](https://github.com/frankps/harbour-hockeylive/releases) and:
 
 ```sh
-pkcon install-local harbour-hockeylive-1.6.0-1.aarch64.rpm
+pkcon install-local harbour-hockeylive-1.7.1-1.aarch64.rpm
 ```
 
 ## Build
