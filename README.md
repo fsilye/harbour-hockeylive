@@ -13,49 +13,6 @@ The Hockey app is ment for the **Nordic countries** and I have added language su
 
 The app is coded with **Claude Code**. The focus has been on getting the **native feeling** when it comes to presenting the data. To achieve that, I have been using the following skill set: *ilpianista/sailfishos-skill*s. The app has been written as a **Pure QML (Silica) app**, launched with `sailfish-qml`, and it has been built with focus of it being installed and used on the new **Jolla Phone 2026 (Sailfish OS 5.x, aarch64)**.
 
-
-## Some Screenshots
-
-| Resultattavle | Tabell | Statistics (English) |
-|---|---|---|
-| ![Scoreboard](screenshots/1-resultattavle.png) | ![Standings](screenshots/2-tabell.png) | ![Statistics](screenshots/3-statistics-en.png) |
-
-| Terminliste | Kamp | Innstillinger |
-|---|---|---|
-| ![Schedule](screenshots/4-terminliste.png) | ![Match](screenshots/5-match.png) | ![Settings](screenshots/6-innstillinger.png) |
-
-| Liiga: Tulostaulu | Sarjataulukko | Ottelu |
-|---|---|---|
-| ![Liiga scoreboard](screenshots/8-liiga-tulostaulu.png) | ![Liiga standings](screenshots/9-liiga-sarjataulukko.png) | ![Liiga game](screenshots/10-liiga-ottelu.png) |
-
-| Tilastot | Asetukset | Cover |
-|---|---|---|
-| ![Liiga statistics](screenshots/11-liiga-tilastot.png) | ![Settings in Finnish](screenshots/12-liiga-asetukset.png) | ![Liiga cover](screenshots/13-liiga-cover.png) |
-
-| SHL: Resultattavla | Tabell | Match |
-|---|---|---|
-| ![SHL scoreboard](screenshots/14-shl-resultattavla.png) | ![SHL standings](screenshots/15-shl-tabell.png) | ![SHL game](screenshots/16-shl-match.png) |
-
-| Statistik | Inställningar | Omslag |
-|---|---|---|
-| ![SHL statistics](screenshots/17-shl-statistik.png) | ![Settings in Swedish](screenshots/18-shl-installningar.png) | ![SHL cover](screenshots/19-shl-cover.png) |
-
-| Metal Ligaen: Resultattavle | Stilling | Kamp |
-|---|---|---|
-| ![Metal Ligaen scoreboard](screenshots/20-metal-resultattavle.png) | ![Metal Ligaen standings](screenshots/21-metal-stilling.png) | ![Metal Ligaen game](screenshots/22-metal-kamp.png) |
-
-| Statistik | Indstillinger | Cover |
-|---|---|---|
-| ![Metal Ligaen statistics](screenshots/23-metal-statistik.png) | ![Settings in Danish](screenshots/24-metal-indstillinger.png) | ![Metal Ligaen cover](screenshots/25-metal-cover.png) |
-
-| Favorittlag | Cover: favoritter | Cover: liga |
-|---|---|---|
-| ![Favorite teams](screenshots/26-favoritter.png) | ![Favorites cover](screenshots/27-cover-favoritter.png) | ![League cover](screenshots/7-cover.png) |
-
-> The screenshots are rendered on a desktop with a Silica look-alike (see
-> [Preview](#desktop-preview-and-screenshots)) using live data; on the phone
-> the app uses the real Silica components and your ambience.
-
 ## Features
 
 Everything below is available for all four leagues. Choose the league
@@ -101,6 +58,51 @@ button.
   between the leagues and the favorites, starting at
   **Settings > Default cover view**. Tapping the cover opens the app on the same
   view: the favorites page, the league's standings or today's matches
+
+  
+## Some Screenshots
+
+| Resultattavle | Tabell | Statistics (English) |
+|---|---|---|
+| ![Scoreboard](screenshots/1-resultattavle.png) | ![Standings](screenshots/2-tabell.png) | ![Statistics](screenshots/3-statistics-en.png) |
+
+| Terminliste | Kamp | Innstillinger |
+|---|---|---|
+| ![Schedule](screenshots/4-terminliste.png) | ![Match](screenshots/5-match.png) | ![Settings](screenshots/6-innstillinger.png) |
+
+| Liiga: Tulostaulu | Sarjataulukko | Ottelu |
+|---|---|---|
+| ![Liiga scoreboard](screenshots/8-liiga-tulostaulu.png) | ![Liiga standings](screenshots/9-liiga-sarjataulukko.png) | ![Liiga game](screenshots/10-liiga-ottelu.png) |
+
+| Tilastot | Asetukset | Cover |
+|---|---|---|
+| ![Liiga statistics](screenshots/11-liiga-tilastot.png) | ![Settings in Finnish](screenshots/12-liiga-asetukset.png) | ![Liiga cover](screenshots/13-liiga-cover.png) |
+
+| SHL: Resultattavla | Tabell | Match |
+|---|---|---|
+| ![SHL scoreboard](screenshots/14-shl-resultattavla.png) | ![SHL standings](screenshots/15-shl-tabell.png) | ![SHL game](screenshots/16-shl-match.png) |
+
+| Statistik | Inställningar | Omslag |
+|---|---|---|
+| ![SHL statistics](screenshots/17-shl-statistik.png) | ![Settings in Swedish](screenshots/18-shl-installningar.png) | ![SHL cover](screenshots/19-shl-cover.png) |
+
+| Metal Ligaen: Resultattavle | Stilling | Kamp |
+|---|---|---|
+| ![Metal Ligaen scoreboard](screenshots/20-metal-resultattavle.png) | ![Metal Ligaen standings](screenshots/21-metal-stilling.png) | ![Metal Ligaen game](screenshots/22-metal-kamp.png) |
+
+| Statistik | Indstillinger | Cover |
+|---|---|---|
+| ![Metal Ligaen statistics](screenshots/23-metal-statistik.png) | ![Settings in Danish](screenshots/24-metal-indstillinger.png) | ![Metal Ligaen cover](screenshots/25-metal-cover.png) |
+
+| Favorittlag | Cover: favoritter | Cover: liga |
+|---|---|---|
+| ![Favorite teams](screenshots/26-favoritter.png) | ![Favorites cover](screenshots/27-cover-favoritter.png) | ![League cover](screenshots/7-cover.png) |
+
+> The screenshots are rendered on a desktop with a Silica look-alike (see
+> [Preview](#desktop-preview-and-screenshots)) using live data; on the phone
+> the app uses the real Silica components and your ambience.
+
+
 
 ## Data sources
 
